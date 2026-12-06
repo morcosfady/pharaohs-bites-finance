@@ -132,7 +132,7 @@ export function DashboardPage() {
             <div className="flex flex-wrap gap-6">
               <HeroNum emoji="💵" label="Sales" value={fmt(k.netSales)} prev={p?.netSales} cur={k.netSales} />
               <HeroNum emoji="💰" label="Profit" value={fmt(k.netProfit)} prev={p?.netProfit} cur={k.netProfit} tone={k.netProfit > 0 ? "good" : k.netProfit < 0 ? "bad" : "flat"} />
-              <HeroNum emoji="🧾" label="Orders" value={String(k.completedOrders)} prev={p?.completedOrders} cur={k.completedOrders} />
+              <HeroNum emoji="🧾" label="Orders" value={String(k.revenueOrders)} prev={p?.revenueOrders} cur={k.revenueOrders} />
             </div>
           )}
         </div>
@@ -166,7 +166,7 @@ export function DashboardPage() {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Tile emoji="💵" label="Sales" value={fmt(k.netSales)} prev={p?.netSales} cur={k.netSales} accent="#0F4C4C" formula={KPI_FORMULAS.netSales} spark={series.map((s) => s.revenue)} />
             <Tile emoji="💰" label="Profit" value={fmt(k.netProfit)} prev={p?.netProfit} cur={k.netProfit} accent={k.netProfit < 0 ? "#C64040" : "#16855B"} formula={KPI_FORMULAS.netProfit} spark={series.map((s) => s.profit)} />
-            <Tile emoji="🎉" label="Orders completed" value={String(k.completedOrders)} prev={p?.completedOrders} cur={k.completedOrders} accent="#D4A72C" spark={series.map((s) => s.orders)} />
+            <Tile emoji="🎉" label="Orders" value={String(k.revenueOrders)} prev={p?.revenueOrders} cur={k.revenueOrders} accent="#D4A72C" spark={series.map((s) => s.orders)} />
             <Tile emoji="💳" label="Money still owed" value={fmt(k.outstandingBalance)} prev={p?.outstandingBalance} cur={k.outstandingBalance} accent="#D85A30" invert formula={KPI_FORMULAS.outstandingBalance} />
           </div>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
