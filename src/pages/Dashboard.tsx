@@ -77,7 +77,7 @@ export function DashboardPage() {
     for (const r of products) { const g = groupFor(catName(r.category_id)); m.set(g, (m.get(g) ?? 0) + fromCents(r.net)); }
     return GROUPS.map((g) => ({ name: `${g.emoji} ${g.label}`, value: m.get(g.key) ?? 0 })).filter((x) => x.value > 0);
   }, [products, cats.data]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ALWAYS: OrderStatus[] = ["pending_whatsapp_confirmation", "confirmed", "completed"];
+  const ALWAYS: OrderStatus[] = ["pending_whatsapp_confirmation", "confirmed"];
   const byStatus = useMemo(() => ORDER_STATUSES
     .map((s) => ({ status: s.value, label: s.label, cls: s.cls, count: (cur.orders.data ?? []).filter((o) => o.status === s.value && !o.deleted_at).length }))
     .filter((s) => s.count > 0 || ALWAYS.includes(s.status)), [cur.orders.data]); // eslint-disable-line react-hooks/exhaustive-deps

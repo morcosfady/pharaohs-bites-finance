@@ -6,7 +6,7 @@ import { DataTable, type Column } from "../components/DataTable";
 import { PageHeader, Badge, Skeleton, ErrorBox, Modal, Field, useToast, EmptyState, EditButton } from "../components/ui";
 import { DateRangeBar, useDateRange } from "../components/DateRangeBar";
 import { useOrders, useProducts, useCategories, useWrite } from "../hooks/queries";
-import { ORDER_STATUSES, PAYMENT_STATUSES, PAYMENT_METHODS, cls, label } from "../lib/status";
+import { ORDER_STATUSES, PICKABLE_ORDER_STATUSES, PAYMENT_STATUSES, PAYMENT_METHODS, cls, label } from "../lib/status";
 import { fmt, toCents, sum } from "../lib/money";
 import { fmtDateTime, inRange, rangeFor } from "../lib/dates";
 import type { Order, OrderItem } from "../lib/types";
@@ -108,7 +108,7 @@ export function OrdersPage() {
       <TipsCard orders={orders.data ?? []} />
       <div className="mb-3 flex flex-wrap gap-2">
         <input className="input !min-h-9 !py-1 sm:!w-64" placeholder="Search order #, name, phone, address" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search orders" />
-        <select className={sel} value={f.status} onChange={(e) => set("status", e.target.value)} aria-label="Order status"><option value="">Any status</option>{ORDER_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select>
+        <select className={sel} value={f.status} onChange={(e) => set("status", e.target.value)} aria-label="Order status"><option value="">Any status</option>{PICKABLE_ORDER_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select>
         <select className={sel} value={f.payment} onChange={(e) => set("payment", e.target.value)} aria-label="Payment status"><option value="">Any payment</option>{PAYMENT_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select>
         {advanced && <>
         <select className={sel} value={f.method} onChange={(e) => set("method", e.target.value)} aria-label="Payment method"><option value="">Any method</option>{PAYMENT_METHODS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select>

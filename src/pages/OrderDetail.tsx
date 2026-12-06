@@ -3,7 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { MessageCircle, MapPin, Printer, Plus, Trash2 } from "lucide-react";
 import { useOrder, useProducts, useSettings, useWrite, useAudit, useCustomer } from "../hooks/queries";
 import { PageHeader, Badge, Section, Skeleton, ErrorBox, Modal, Field, ConfirmDialog, useToast, EditButton } from "../components/ui";
-import { ORDER_STATUSES, PAYMENT_STATUSES, PAYMENT_METHODS, DELIVERY_PROVIDERS, DELIVERY_STATUSES, CUSTOMER_STATUSES, cls, label } from "../lib/status";
+import { ORDER_STATUSES, PICKABLE_ORDER_STATUSES, PAYMENT_STATUSES, PAYMENT_METHODS, DELIVERY_PROVIDERS, DELIVERY_STATUSES, CUSTOMER_STATUSES, cls, label } from "../lib/status";
 import { fmt, toCents, fromCents, pct } from "../lib/money";
 import { fmtDateTime } from "../lib/dates";
 import { deliverySlot, plainNote } from "../lib/slot";
@@ -13,7 +13,7 @@ import type { Order, OrderItem, OrderStatus, PaymentMethod, DeliveryProvider, De
 import { useAdvanced } from "../hooks/useMode";
 
 const SIMPLE_STATUSES: { value: OrderStatus; label: string }[] = [
-  { value: "pending_whatsapp_confirmation", label: "New" }, { value: "confirmed", label: "Confirmed" }, { value: "completed", label: "Done" }, { value: "cancelled", label: "Cancelled" },
+  { value: "pending_whatsapp_confirmation", label: "New" }, { value: "confirmed", label: "Confirmed" }, { value: "cancelled", label: "Cancelled" },
 ];
 
 export function OrderDetailPage() {
@@ -54,7 +54,7 @@ export function OrderDetailPage() {
   const setStatus = (s: OrderStatus) => {
     const sensitive = s === "cancelled" || s === "refunded" || s === "completed";
     const run = () => upd({ status: s }, `Status → ${label(ORDER_STATUSES, s)}`);
-    if (sensitive) setConfirm({ title: `Mark order ${label(ORDER_STATUSES, s).toLowerCase()}?`, body: s === "cancelled" ? "Cancelled orders are excluded from sales. The order is kept for the audit trail." : s === "refunded" ? "Record the refund amount separately in Payments & refunds; the original transaction is preserved." : "Completed orders count towards revenue, cost and profit.", run, danger: s === "cancelled" });
+    if (sensitive) setConfirm({ title: `Mark order ${label(ORDER_STATUSES, s).toLowerCase()}?`, body: s === "cancelled" ? "Cancelled orders are excluded from sales. The order is kept for the audit trail." : s === "refunded" ? "Record the refund amount separately in Payments & refunds; the original transaction is preserved." : "This order counts towards revenue, cost and profit.", run, danger: s === "cancelled" });
     else run();
   };
 
@@ -77,7 +77,7 @@ export function OrderDetailPage() {
 
       {/* status workflow */}
       <div className="no-print mb-4 flex flex-wrap gap-1.5">
-        {(advanced ? ORDER_STATUSES : SIMPLE_STATUSES).map((s) => (
+        {(advanced ? PICKABLE_ORDER_STATUSES : SIMPLE_STATUSES).map((s) => (
           <button key={s.value} disabled={s.value === o.status || write.isPending} onClick={() => setStatus(s.value)}
             className={`rounded-full px-3 py-1.5 text-xs font-medium ring-1 transition disabled:opacity-60 ${s.value === o.status ? "bg-teal-800 text-ivory ring-teal-800" : "bg-white text-teal-900 ring-ivory-200 hover:bg-ivory-50"}`}>
             {s.label}

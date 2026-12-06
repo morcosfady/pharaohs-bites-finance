@@ -14,6 +14,9 @@ export const ORDER_STATUSES: { value: OrderStatus; label: string; cls: string }[
   { value: "refunded", label: "Refunded", cls: "bg-rose-100 text-rose-900" },
 ];
 
+/** Statuses the owner can pick. "Completed" is retired: Confirmed is the final step once paid. */
+export const PICKABLE_ORDER_STATUSES = ORDER_STATUSES.filter((s) => s.value !== "completed");
+
 export const PAYMENT_STATUSES: { value: PaymentStatus; label: string; cls: string }[] = [
   { value: "unpaid", label: "Unpaid", cls: "bg-rose-100 text-rose-900" },
   { value: "deposit_received", label: "Deposit received", cls: "bg-amber-100 text-amber-900" },

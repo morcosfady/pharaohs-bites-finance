@@ -25,7 +25,7 @@ export function CustomersPage() {
   const rows = useMemo<Row[]>(() => (customers.data ?? []).map((c) => {
     const os = (fin.data ?? []).filter((o) => o.customer_id === c.id);
     const rev = os.filter((o) => REVENUE_STATUSES.includes(o.status));
-    const completed = os.filter((o) => o.status === "completed").length;
+    const completed = rev.length;
     const spent = rev.reduce((s, o) => s + toCents(o.net_product_sales) + toCents(o.delivery_revenue), 0);
     // lifetime value = everything they ordered (order totals, refunds taken off), cancelled excluded
     const lifetime = os.filter((o) => o.status !== "cancelled").reduce((s, o) => s + toCents(o.total) - toCents(o.amount_refunded), 0);
@@ -42,7 +42,7 @@ export function CustomersPage() {
     { key: "address", header: "Address", mobile: false },
     { key: "orders", header: "Orders", numeric: true },
     { key: "lifetime", header: "Lifetime total", numeric: true, render: (r) => <b>{fmt(r.lifetime)}</b> },
-    { key: "completed", header: "Completed", numeric: true },
+    { key: "completed", header: "Orders", numeric: true },
     { key: "spent", header: "Net sales", numeric: true, render: (r) => fmt(r.spent) },
     { key: "aov", header: "Avg order", numeric: true, render: (r) => r.aov == null ? "—" : fmt(r.aov) },
     { key: "balance", header: "Balance", numeric: true, render: (r) => <span className={r.balance > 0 ? "text-negative" : ""}>{fmt(r.balance)}</span> },
@@ -97,7 +97,7 @@ export function CustomerDetailPage() {
           <p className="text-sm">{cust.phone}{cust.email ? ` · ${cust.email}` : ""}</p>
           {a && <p className="mt-2 text-sm">{a.street}{a.apt ? `, ${a.apt}` : ""}<br />{a.city}, {a.state} {a.zip}{plainNote(a.instructions) && <span className="block text-xs text-charcoal/60">📝 {plainNote(a.instructions)}</span>}</p>}
           <dl className="mt-3 grid grid-cols-2 gap-y-1 text-sm">
-            <dt className="text-charcoal/60">Completed orders</dt><dd className="text-right">{mine.filter((o) => o.status === "completed").length}</dd>
+            <dt className="text-charcoal/60">Orders</dt><dd className="text-right">{mine.filter((o) => REVENUE_STATUSES.includes(o.status)).length}</dd>
             <dt className="text-charcoal/60">Cancelled</dt><dd className="text-right">{mine.filter((o) => o.status === "cancelled").length}</dd>
             <dt className="text-charcoal/60">Favourite product</dt><dd className="text-right">{fav ?? "—"}</dd>
             <dt className="text-charcoal/60">First order</dt><dd className="text-right">{fmtDate(mine.map((o) => o.created_at).sort()[0])}</dd>
