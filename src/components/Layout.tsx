@@ -36,7 +36,7 @@ export function Layout() {
   const loc = useLocation();
   const qc = useQueryClient();
   useEffect(() => setOpen(false), [loc.pathname]);
-  useEffect(() => subscribeOrders(() => { qc.invalidateQueries({ queryKey: ["orders"] }); qc.invalidateQueries({ queryKey: ["order_financials"] }); qc.invalidateQueries({ queryKey: ["order"] }); }), [qc]);
+  useEffect(() => subscribeOrders(() => { qc.invalidateQueries(); }), [qc]);
 
   const { data: orders } = useOrders({ limit: 300 });
   const { data: tax } = useTaxSettings();

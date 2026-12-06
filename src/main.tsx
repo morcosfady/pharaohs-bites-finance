@@ -7,7 +7,7 @@ import App from "./App";
 import { AuthProvider } from "./hooks/useAuth";
 import { ToastProvider } from "./components/ui";
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15_000, refetchOnWindowFocus: true } } });
+const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15_000, refetchOnWindowFocus: true, refetchInterval: 30_000 } } });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -294,10 +294,14 @@ export function useWrite() {
   });
 }
 
-/** Realtime: refresh order queries when the website inserts an order. */
+/** Realtime: any change to orders, expenses or payments refreshes every number on screen. */
 export function subscribeOrders(onChange: () => void) {
-  const ch = supabase.channel("orders-live")
-    .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, onChange)
-    .subscribe();
-  return () => { supabase.removeChannel(ch); };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const fire = () => { clearTimeout(timer); timer = setTimeout(onChange, 400); };
+  let ch = supabase.channel("pb-live");
+  for (const table of ["orders", "order_items", "expenses", "payments", "refunds", "customers"]) {
+    ch = ch.on("postgres_changes", { event: "*", schema: "public", table }, fire);
+  }
+  ch.subscribe();
+  return () => { clearTimeout(timer); supabase.removeChannel(ch); };
 }
