@@ -26,6 +26,8 @@ const ALLERGENS: Record<string, string[]> = {
   "meatballs-spaghetti": ["Wheat", "Soy"],
   "orzo-soup": ["Wheat"],
   "koshary": ["Wheat"],
+  "wara2-3enab-stuffed": ["Soy"],
+  "kromb-stuffed": ["Soy"],
   "om-ali": ["Milk", "Wheat", "Tree nuts"],
   "goulash-nuts": ["Milk", "Wheat", "Tree nuts"],
   "round-cake": ["Milk", "Eggs", "Wheat"],
@@ -49,7 +51,7 @@ const ALLERGENS: Record<string, string[]> = {
   "pick-3-puddings": ["Milk", "Eggs", "Wheat", "Soy", "Tree nuts"],
 };
 // TCS foods get the safe-handling line + "Made on" date. Store-bought add-ons are not cottage foods; Diet Coke is resale (no disclosure).
-const TCS = new Set(["feteer-beef", "pharaohs-rolls", "macarona-bechamel", "goulash-beef", "kofta-tray", "koshary", "meatballs-spaghetti", "lentil-soup", "chocolate-pudding", "banana-pudding", "creme-caramel", "rice-pudding", "white-cheese", "hummus", "baba-ganoush", "protein-shake", "avocado-drink", "avocado-drink-almond", "protein-shake-almond", "om-ali", "party-tray", "family-feast", "egyptian-breakfast", "meal-for-one", "feteer-dip-trio", "pick-3-puddings"]);
+const TCS = new Set(["feteer-beef", "pharaohs-rolls", "macarona-bechamel", "goulash-beef", "kofta-tray", "koshary", "meatballs-spaghetti", "wara2-3enab", "wara2-3enab-stuffed", "kromb", "kromb-stuffed", "lentil-soup", "chocolate-pudding", "banana-pudding", "creme-caramel", "rice-pudding", "white-cheese", "hummus", "baba-ganoush", "protein-shake", "avocado-drink", "avocado-drink-almond", "protein-shake-almond", "om-ali", "party-tray", "family-feast", "egyptian-breakfast", "meal-for-one", "feteer-dip-trio", "pick-3-puddings"]);
 const STORE_BOUGHT = new Set(["tahini", "black-honey", "white-honey"]);
 const RESALE = new Set(["diet-coke"]);
 
@@ -104,6 +106,10 @@ const AR_NAMES: Record<string, string> = {
   "meatballs-spaghetti": "كرات لحم نباتية بالمكرونة",
   "koshary": "كشري",
   "koshary-sauce": "صلصة طماطم إضافية",
+  "wara2-3enab": "ورق عنب",
+  "wara2-3enab-stuffed": "ورق عنب باللحمة",
+  "kromb": "محشي كرنب",
+  "kromb-stuffed": "محشي كرنب باللحمة",
   "lentil-soup": "شوربة عدس",
   "om-ali": "أم علي",
   "goulash-nuts": "صينية جلاش بالمكسرات",
