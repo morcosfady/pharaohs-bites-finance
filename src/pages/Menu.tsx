@@ -48,7 +48,7 @@ export function MenuPage() {
   const missing = rows.filter((r) => !r.hasCost);
 
   const groups = GROUPS.map((g) => {
-    const items = rows.filter((r) => r.group === g.key).sort((a, b) => (b.margin ?? -1) - (a.margin ?? -1));
+    const items = rows.filter((r) => r.group === g.key && !variantOf(r, rows)).sort((a, b) => (b.margin ?? -1) - (a.margin ?? -1));
     const c = items.filter((r) => r.hasCost);
     const cost = c.reduce((s, r) => s + r.cost, 0), sale = c.reduce((s, r) => s + r.price, 0);
     return { ...g, items, cost, sale, profit: sale - cost, margin: ratio(sale - cost, sale) };
@@ -115,7 +115,7 @@ export function MenuPage() {
             <section key={g.key} className="mb-8">
               <GroupHeader g={g} count={g.items.length} low={low} totals={g.sale > 0 ? g : null} />
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {g.items.map((r) => <DishCard key={r.id} r={r} low={low} onClick={() => nav(`/products/${r.id}`)} />)}
+                {g.items.map((r) => <DishCard key={r.id} r={r} alt={rows.find((x) => variantOf(x, rows) === r)} low={low} onClick={() => nav(`/products/${r.id}`)} onAlt={(id) => nav(`/products/${id}`)} />)}
               </div>
             </section>
           ))}
@@ -134,11 +134,20 @@ export function MenuPage() {
   );
 }
 
-function DishCard({ r, low, onClick }: { r: Row; low: number; onClick: () => void }) {
+/** A "-stuffed" product (e.g. kromb-stuffed) is the plant-based beef version of its base dish (kromb):
+ *  it is shown inside the base dish's card instead of as a second card. Returns the base row, if any. */
+function variantOf(r: Row, rows: Row[]): Row | undefined {
+  if (!r.slug?.endsWith("-stuffed")) return undefined;
+  const base = r.slug.slice(0, -"-stuffed".length);
+  return rows.find((x) => x.slug === base);
+}
+
+function DishCard({ r, alt, low, onClick, onAlt }: { r: Row; alt?: Row; low: number; onClick: () => void; onAlt: (id: string) => void }) {
   const b = band(r.margin, low);
   const share = r.hasCost ? Math.max(0, Math.min(1, r.cost / r.price)) : 0;
   return (
-    <button type="button" onClick={onClick} className="card group flex overflow-hidden text-left transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+    <div className="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg">
+    <button type="button" onClick={onClick} className="flex text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-gold">
       <DishThumb image_url={r.image_url} badge={r.hasCost ? pct(r.margin, 0) : "no cost"} badgeTone={b} inactive={!r.is_active} />
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-3">
         <div className="min-w-0">
@@ -162,5 +171,16 @@ function DishCard({ r, low, onClick }: { r: Row; low: number; onClick: () => voi
         </div>
       </div>
     </button>
+    {alt && (
+      <button type="button" onClick={() => onAlt(alt.id)} className="flex items-center justify-between gap-2 border-t border-ivory-200 bg-ivory-50 px-3 py-2 text-left text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+        <span className="font-medium text-charcoal/80">🥩 With plant-based beef</span>
+        <span className="flex gap-3 text-charcoal/60">
+          <span>Cost <b className="text-charcoal">{alt.hasCost ? fmt(alt.cost) : "—"}</b></span>
+          <span>Sale <b className="text-charcoal">{fmt(alt.price)}</b></span>
+          <span>Profit <b className={alt.hasCost ? (alt.profit < 0 ? "text-negative" : "text-positive") : ""}>{alt.hasCost ? `${fmt(alt.profit)} · ${pct(alt.margin, 0)}` : "—"}</b></span>
+        </span>
+      </button>
+    )}
+    </div>
   );
 }
