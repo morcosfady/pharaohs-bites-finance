@@ -82,3 +82,6 @@ h1, h2, h3 { @apply font-display; }
   body { background: #fff; }
   .card { box-shadow: none; border-color: #ddd; }
 }
+
+/* no black focus box when a chart is tapped on the phone */
+.recharts-wrapper:focus, .recharts-wrapper *:focus, .recharts-surface:focus { outline: none; }

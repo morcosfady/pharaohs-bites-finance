@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, Tooltip as RTooltip, CartesianGrid, BarChart, Bar, Cell, PieChart, Pie } from "recharts";
+import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, Tooltip as RTooltip, CartesianGrid, BarChart, Bar, Cell, PieChart, Pie, LabelList } from "recharts";
 import { TrendingUp, TrendingDown, Minus, Crown, Users, Truck, CalendarDays, ShoppingBag } from "lucide-react";
 import { KpiCard, Section, Skeleton, ErrorBox } from "../components/ui";
 import { useAllOrderFinancials, useRefunds, useProductSales } from "../hooks/queries";
@@ -18,6 +18,9 @@ const PERIODS: { key: Period; label: string; noun: string }[] = [
 ];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const TEAL = "#0F4C4C", GOLD = "#D4A72C";
+// Dollar label above each bar: "$289", "$1.2k"; nothing for empty periods.
+const barLabel = (v: unknown) => { const n = Number(v); if (!n) return ""; return n >= 1000 ? `$${(n / 1000).toFixed(1)}k` : `$${Math.round(n)}`; };
+const LABEL = { fontSize: 10, fontWeight: 700, fill: "#0F4C4C", stroke: "#fff", strokeWidth: 3, paintOrder: "stroke" } as const;
 
 function Change({ cur, prev }: { cur: number; prev: number }) {
   if (cur === 0 && prev === 0) return <span className="text-charcoal/40">—</span>;
@@ -154,16 +157,17 @@ export function SalesTrendsPage() {
                 <XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} width={52} tickFormatter={(v) => "$" + v} />
                 <RTooltip cursor={{ fill: "rgba(212,167,44,.08)" }} formatter={(v: unknown, n: unknown) => [v == null ? "—" : fmt(Math.round(Number(v) * 100)), n === "thisYear" ? String(year) : String(year - 1)]} />
                 <Bar dataKey="lastYear" fill="#c9d3d1" radius={[4, 4, 0, 0]} name="lastYear" />
-                <Bar dataKey="thisYear" fill={GOLD} radius={[4, 4, 0, 0]} name="thisYear" />
+                <Bar dataKey="thisYear" fill={GOLD} radius={[4, 4, 0, 0]} name="thisYear"><LabelList dataKey="thisYear" position="top" formatter={barLabel} style={LABEL} /></Bar>
               </ComposedChart>
             ) : period !== "year" && kind === "bar" ? (
-              <ComposedChart data={chart} margin={{ left: 0, right: 4, top: 10 }}>
+              <ComposedChart data={chart} margin={{ left: 0, right: 4, top: 18 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e5ddc7" vertical={false} />
                 <XAxis dataKey="name" tick={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={14} />
                 <YAxis yAxisId="s" tick={{ fontSize: 11 }} width={52} tickFormatter={(v) => "$" + v} />
                 <YAxis yAxisId="o" orientation="right" tick={{ fontSize: 11 }} width={28} allowDecimals={false} />
                 <RTooltip cursor={{ fill: "rgba(212,167,44,.08)" }} formatter={(v: unknown, n: unknown) => n === "orders" ? [Number(v), "Orders"] : n === "sales" ? [fmt(Math.round(Number(v) * 100)), "Sales"] : [null, null]} />
                 <Bar yAxisId="s" dataKey="sales" radius={[6, 6, 0, 0]} name="sales">
+                  <LabelList dataKey="sales" position="top" formatter={barLabel} style={LABEL} />
                   {chart.map((_, i) => <Cell key={i} fill={GOLD} fillOpacity={i === chart.length - 1 ? 0.45 : 1} />)}
                 </Bar>
                 <Line yAxisId="o" type="monotone" dataKey="orders" stroke={TEAL} strokeOpacity={0.6} strokeWidth={1.5} dot={{ r: 2.5, fill: TEAL }} name="orders" />
@@ -178,7 +182,7 @@ export function SalesTrendsPage() {
                 <Area type="monotone" dataKey="thisYear" stroke={GOLD} fill="url(#sy)" strokeWidth={3} dot={{ r: 4, fill: GOLD, stroke: "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} connectNulls={false} name="thisYear" />
               </ComposedChart>
             ) : (
-              <ComposedChart data={chart} margin={{ left: 0, right: 4, top: 10 }}>
+              <ComposedChart data={chart} margin={{ left: 0, right: 4, top: 18 }}>
                 <defs><linearGradient id="ss" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={GOLD} stopOpacity=".5" /><stop offset="100%" stopColor={GOLD} stopOpacity="0" /></linearGradient></defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e5ddc7" vertical={false} />
                 <XAxis dataKey="name" tick={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={14} />
