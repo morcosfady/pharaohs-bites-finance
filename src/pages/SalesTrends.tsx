@@ -29,6 +29,8 @@ function Change({ cur, prev }: { cur: number; prev: number }) {
 
 export function SalesTrendsPage() {
   const [period, setPeriod] = useState<Period>(() => { try { return (localStorage.getItem("pb.salesPeriod") as Period) || "week"; } catch { return "week"; } });
+  const [kind, setKind] = useState<"line" | "bar">(() => { try { return localStorage.getItem("pb.salesChart") === "bar" ? "bar" : "line"; } catch { return "line"; } });
+  const pickKind = (k: "line" | "bar") => { setKind(k); try { localStorage.setItem("pb.salesChart", k); } catch { /* private mode */ } };
   const pick = (p: Period) => { setPeriod(p); try { localStorage.setItem("pb.salesPeriod", p); } catch { /* private mode */ } };
   const orders = useAllOrderFinancials();
   const refunds = useRefunds();
@@ -41,8 +43,9 @@ export function SalesTrendsPage() {
   const noun = PERIODS.find((p) => p.key === period)!.noun;
 
   // Dishes sold in the current period.
-  const curRange = useMemo<DateRange>(() => cur ? { key: "custom", from: cur.start, to: new Date(cur.end.getTime() - 1) } : { key: "custom", from: now, to: now }, [cur, now]);
-  const dishes = useProductSales(curRange);
+  // Top dishes: all time (owner asked, Dec 12).
+  const allRange = useMemo<DateRange>(() => ({ key: "custom", from: new Date(2020, 0, 1), to: new Date(now.getFullYear() + 1, 11, 31) }), [now]);
+  const dishes = useProductSales(allRange);
   const topDishes = useMemo(() => {
     const m = new Map<string, { name: string; units: number; sales: number }>();
     for (const s of dishes.data ?? []) {
@@ -139,9 +142,33 @@ export function SalesTrendsPage() {
       {/* Main line chart */}
       <Section title={period === "year" ? `📈 ${year} vs ${year - 1}, month by month` : `📈 Sales ${PERIODS.find((p) => p.key === period)!.label.toLowerCase()}`}
         right={<span className="text-xs text-charcoal/50">{period === "year" ? "" : `last ${buckets.length} ${noun}s`}</span>}>
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <Pills label="Chart type" value={kind} onChange={pickKind} options={[{ key: "line", label: "📈 Line" }, { key: "bar", label: "📊 Bars" }]} />
+          <Pills label="Group by" value={period} onChange={pick} options={PERIODS.map((p) => ({ key: p.key, label: p.label }))} />
+        </div>
         <div className="h-72 md:h-80">
           <ResponsiveContainer width="100%" height="100%">
-            {period === "year" ? (
+            {period === "year" && kind === "bar" ? (
+              <ComposedChart data={yearLine} margin={{ left: 0, right: 8, top: 10 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e5ddc7" vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} width={52} tickFormatter={(v) => "$" + v} />
+                <RTooltip cursor={{ fill: "rgba(212,167,44,.08)" }} formatter={(v: unknown, n: unknown) => [v == null ? "—" : fmt(Math.round(Number(v) * 100)), n === "thisYear" ? String(year) : String(year - 1)]} />
+                <Bar dataKey="lastYear" fill="#c9d3d1" radius={[4, 4, 0, 0]} name="lastYear" />
+                <Bar dataKey="thisYear" fill={GOLD} radius={[4, 4, 0, 0]} name="thisYear" />
+              </ComposedChart>
+            ) : period !== "year" && kind === "bar" ? (
+              <ComposedChart data={chart} margin={{ left: 0, right: 4, top: 10 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e5ddc7" vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={14} />
+                <YAxis yAxisId="s" tick={{ fontSize: 11 }} width={52} tickFormatter={(v) => "$" + v} />
+                <YAxis yAxisId="o" orientation="right" tick={{ fontSize: 11 }} width={28} allowDecimals={false} />
+                <RTooltip cursor={{ fill: "rgba(212,167,44,.08)" }} formatter={(v: unknown, n: unknown) => n === "orders" ? [Number(v), "Orders"] : n === "sales" ? [fmt(Math.round(Number(v) * 100)), "Sales"] : [null, null]} />
+                <Bar yAxisId="s" dataKey="sales" radius={[6, 6, 0, 0]} name="sales">
+                  {chart.map((_, i) => <Cell key={i} fill={GOLD} fillOpacity={i === chart.length - 1 ? 0.45 : 1} />)}
+                </Bar>
+                <Line yAxisId="o" type="monotone" dataKey="orders" stroke={TEAL} strokeOpacity={0.6} strokeWidth={1.5} dot={{ r: 2.5, fill: TEAL }} name="orders" />
+              </ComposedChart>
+            ) : period === "year" ? (
               <ComposedChart data={yearLine} margin={{ left: 0, right: 8, top: 10 }}>
                 <defs><linearGradient id="sy" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={GOLD} stopOpacity=".45" /><stop offset="100%" stopColor={GOLD} stopOpacity="0" /></linearGradient></defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e5ddc7" vertical={false} />
@@ -173,7 +200,7 @@ export function SalesTrendsPage() {
           </>) : (<>
             <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-gold" /> Sales</span>
             <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-teal-800" /> Orders (right scale)</span>
-            <span className="inline-flex items-center gap-1.5"><i className="h-0 w-4 border-t-2 border-dashed border-gold" /> This {noun} so far</span>
+            <span className="inline-flex items-center gap-1.5">{kind === "bar" ? <i className="h-2.5 w-2.5 rounded-sm bg-gold/45" /> : <i className="h-0 w-4 border-t-2 border-dashed border-gold" />} This {noun} so far</span>
           </>)}
         </div>
       </Section>
@@ -207,9 +234,9 @@ export function SalesTrendsPage() {
         </Section>
 
         <div className="space-y-5">
-          {/* Top dishes this period */}
-          <Section title={`🏆 Top dishes this ${noun}`}>
-            {dishes.isLoading ? <Skeleton rows={3} /> : topDishes.length === 0 ? <p className="text-sm text-charcoal/50">No dishes sold yet this {noun}.</p> : (
+          {/* Top dishes, all time */}
+          <Section title="🏆 Top dishes (all time)">
+            {dishes.isLoading ? <Skeleton rows={3} /> : topDishes.length === 0 ? <p className="text-sm text-charcoal/50">No dishes sold yet.</p> : (
               <ol className="space-y-2">
                 {topDishes.map((d, i) => (
                   <li key={d.name} className="flex items-center gap-3">
@@ -250,6 +277,18 @@ export function SalesTrendsPage() {
         </div>
       </div>
       <p className="text-xs text-charcoal/50">Sales = food sales of confirmed orders after discounts and refunds, before delivery fees, sales tax and tips (same as Home). Updates by itself when an order comes in.</p>
+    </div>
+  );
+}
+
+function Pills<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: { key: T; label: string }[] }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full border border-ivory-200 bg-ivory-50 p-0.5">
+      {options.map((o) => (
+        <button key={o.key} type="button" role="radio" aria-checked={value === o.key} onClick={() => onChange(o.key)}
+          className={`rounded-full px-3 py-1 text-xs font-medium transition ${value === o.key ? "text-white shadow-sm" : "text-teal-900/70 hover:text-teal-900"}`}
+          style={value === o.key ? { background: `linear-gradient(120deg,${TEAL},#1c7575)` } : undefined}>{o.label}</button>
+      ))}
     </div>
   );
 }
