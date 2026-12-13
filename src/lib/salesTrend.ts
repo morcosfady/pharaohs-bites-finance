@@ -33,7 +33,7 @@ export function orderSales(o: Pick<OrderFinancial, "gross_product_revenue" | "di
 export function isRevenue(o: Pick<OrderFinancial, "status" | "deleted_at">): boolean {
   return !o.deleted_at && REVENUE_STATUSES.includes(o.status);
 }
-function who(o: Pick<OrderFinancial, "customer_id" | "customer_phone" | "customer_name">): string {
+export function customerKey(o: Pick<OrderFinancial, "customer_id" | "customer_phone" | "customer_name">): string {
   return o.customer_id ?? (o.customer_phone ? "p:" + o.customer_phone.replace(/\D/g, "") : "n:" + (o.customer_name ?? "").trim().toLowerCase());
 }
 
@@ -51,7 +51,7 @@ export function buildBuckets(orders: OrderFinancial[], refunds: Refund[], p: Per
   const seen = new Set<string>();
   const seenIn = new Map<string, Set<string>>();
   for (const o of rev) {
-    const id = who(o);
+    const id = customerKey(o);
     const isNew = !seen.has(id);
     seen.add(id);
     const b = byKey.get(keyOf(new Date(o.created_at), p));

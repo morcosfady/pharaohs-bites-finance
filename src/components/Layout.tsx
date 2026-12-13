@@ -27,7 +27,7 @@ const NAV = [
   { to: "/data", label: "Import / Export", icon: Database, advanced: true },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
-const MOBILE = ["/", "/orders", "/menu", "/sales", "/expenses"];
+const MOBILE = ["/", "/orders", "/sales-trends", "/menu", "/expenses"];
 
 export function Layout() {
   const { adminName, signOut } = useAuth();

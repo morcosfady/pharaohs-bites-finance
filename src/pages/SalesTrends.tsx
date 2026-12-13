@@ -3,7 +3,7 @@ import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, Tooltip a
 import { TrendingUp, TrendingDown, Minus, Crown, Users, Truck, CalendarDays, ShoppingBag } from "lucide-react";
 import { KpiCard, Section, Skeleton, ErrorBox } from "../components/ui";
 import { useAllOrderFinancials, useRefunds, useProductSales } from "../hooks/queries";
-import { buildBuckets, defaultCount, monthsOfYear, byWeekday, type Period, type Bucket } from "../lib/salesTrend";
+import { buildBuckets, defaultCount, monthsOfYear, byWeekday, customerKey, type Period, type Bucket } from "../lib/salesTrend";
 import { REVENUE_STATUSES } from "../lib/metrics";
 import { fmt, toCents, change, pct } from "../lib/money";
 import type { DateRange } from "../lib/dates";
@@ -73,9 +73,9 @@ export function SalesTrendsPage() {
     const ytd = rev.filter((o) => new Date(o.created_at).getFullYear() === year);
     const ytdSales = ytd.reduce((s, o) => s + toCents(o.gross_product_revenue) - toCents(o.discount), 0)
       - (refunds.data ?? []).filter((r) => !r.voided_at && new Date(r.refunded_at).getFullYear() === year).reduce((s, r) => s + toCents(r.amount) - toCents(r.tax_portion), 0);
-    const people = new Set(rev.map((o) => o.customer_id ?? o.customer_phone));
+    const people = new Set(ytd.map(customerKey));
     const counts = new Map<string, number>();
-    for (const o of rev) { const k = o.customer_id ?? o.customer_phone; counts.set(k, (counts.get(k) ?? 0) + 1); }
+    for (const o of ytd) { const k = customerKey(o); counts.set(k, (counts.get(k) ?? 0) + 1); }
     const repeat = [...counts.values()].filter((n) => n > 1).length;
     const delivery = rev.filter((o) => o.delivery_method !== "pickup").length;
     return { ytdSales, ytdOrders: ytd.length, customers: people.size, repeat, delivery, pickup: rev.length - delivery, all: rev };
@@ -102,7 +102,7 @@ export function SalesTrendsPage() {
             <div className="mt-3 flex flex-wrap gap-2 text-xs">
               <span className="rounded-full bg-white/15 px-3 py-1"><b>{totals.ytdOrders}</b> orders</span>
               <span className="rounded-full bg-white/15 px-3 py-1"><b>{fmt(totals.ytdOrders ? Math.round(totals.ytdSales / totals.ytdOrders) : 0)}</b> avg order</span>
-              <span className="rounded-full bg-white/15 px-3 py-1"><b>{totals.customers}</b> customers · <b>{totals.repeat}</b> came back</span>
+              <span className="rounded-full bg-white/15 px-3 py-1"><b>{totals.customers}</b> customers · <b>{totals.repeat}</b> ordered more than once</span>
             </div>
           </div>
           {cur && (
@@ -132,7 +132,7 @@ export function SalesTrendsPage() {
           <KpiCard label="Average order" value={cur.orders ? cur.aov : null} prev={prev?.orders ? prev.aov : null} />
           <Tile icon={<Crown size={14} />} color={GOLD} label={`Best ${noun}`} value={best && best.sales > 0 ? fmt(best.sales) : "None yet"} caption={best && best.sales > 0 ? `${best.label} · ${best.orders} order${best.orders === 1 ? "" : "s"}` : "No sales in this view"} />
           <Tile icon={<Users size={14} />} color="#534AB7" label={`Customers this ${noun}`} value={String(cur.newCustomers + cur.returning)} caption={`${cur.newCustomers} new · ${cur.returning} returning`} />
-          <Tile icon={<CalendarDays size={14} />} color="#D85A30" label="Busiest day" value={busiest && busiest.orders ? busiest.day : "None yet"} caption={busiest && busiest.orders ? `${fmt(busiest.sales)} from ${busiest.orders} order${busiest.orders === 1 ? "" : "s"} (all time)` : ""} />
+          <Tile icon={<CalendarDays size={14} />} color="#D85A30" label="Most orders placed on" value={busiest && busiest.orders ? busiest.day : "None yet"} caption={busiest && busiest.orders ? `${fmt(busiest.sales)} from ${busiest.orders} order${busiest.orders === 1 ? "" : "s"} (all time)` : ""} />
         </div>
       )}
 
@@ -161,7 +161,7 @@ export function SalesTrendsPage() {
                 <Area yAxisId="s" type="monotone" dataKey="sales" stroke="none" fill="url(#ss)" name="sales" isAnimationActive />
                 <Line yAxisId="s" type="monotone" dataKey="solid" stroke={GOLD} strokeWidth={3} dot={{ r: 4, fill: GOLD, stroke: "#fff", strokeWidth: 2 }} activeDot={{ r: 6 }} name="solid" connectNulls={false} legendType="none" />
                 <Line yAxisId="s" type="monotone" dataKey="sofar" stroke={GOLD} strokeWidth={3} strokeDasharray="6 5" dot={{ r: 4, fill: "#fff", stroke: GOLD, strokeWidth: 2 }} name="sofar" legendType="none" />
-                <Line yAxisId="o" type="monotone" dataKey="orders" stroke={TEAL} strokeWidth={2} dot={{ r: 3, fill: TEAL }} name="orders" />
+                <Line yAxisId="o" type="monotone" dataKey="orders" stroke={TEAL} strokeOpacity={0.45} strokeWidth={1.5} dot={{ r: 2.5, fill: TEAL, fillOpacity: 0.5 }} name="orders" />
               </ComposedChart>
             )}
           </ResponsiveContainer>
@@ -224,7 +224,7 @@ export function SalesTrendsPage() {
           </Section>
 
           {/* Weekday + delivery/pickup */}
-          <Section title="📅 Sales by weekday (all time)">
+          <Section title="📅 Day orders are placed (all time)">
             <div className="h-40">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={weekdays.map((w) => ({ ...w, v: w.sales / 100 }))} margin={{ left: 0, right: 0, top: 6 }}>
