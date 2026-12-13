@@ -8,6 +8,7 @@ import { OrderDetailPage } from "./pages/OrderDetail";
 import { ProductDetailPage } from "./pages/ProductDetail";
 import { MenuPage } from "./pages/Menu";
 import { SalesPage } from "./pages/Sales";
+import { SalesTrendsPage } from "./pages/SalesTrends";
 import { PerformancePage } from "./pages/Performance";
 import { CustomersPage, CustomerDetailPage } from "./pages/Customers";
 import { ExpensesPage } from "./pages/Expenses";
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="products/:id" element={<ProductDetailPage />} />
           <Route path="menu" element={<MenuPage />} />
           <Route path="sales" element={<SalesPage />} />
+          <Route path="sales-trends" element={<SalesTrendsPage />} />
           <Route path="performance" element={<PerformancePage />} />
           <Route path="customers" element={<CustomersPage />} />
           <Route path="customers/:id" element={<CustomerDetailPage />} />
