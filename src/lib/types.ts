@@ -92,6 +92,7 @@ export interface OrderItem {
 export interface OrderStatusHistory { id: string; order_id: string; from_status: OrderStatus | null; to_status: OrderStatus; changed_by: string | null; note: string; created_at: string }
 
 export interface Payment { id: string; order_id: string; paid_at: string; amount: Num; method: PaymentMethod; reference: string; notes: string; created_at: string; voided_at: string | null; orders?: { order_number: string; customer_name: string } }
+export interface SalaryPayout { id: string; person: "fady" | "howaida"; amount: Num; paid_on: string; note: string; created_at: string; deleted_at: string | null }
 export interface Refund { id: string; order_id: string; payment_id: string | null; refunded_at: string; amount: Num; tax_portion: Num; method: PaymentMethod; reason: string; voided_at: string | null }
 
 export interface DeliveryRecord {

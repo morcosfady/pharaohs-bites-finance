@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
-import { Wallet, TrendingUp, TrendingDown, Info } from "lucide-react";
-import { Section, Skeleton, ErrorBox } from "../components/ui";
-import { useAllOrderFinancials, useExpenses, usePayments, useRefunds, useSettings } from "../hooks/queries";
+import { Wallet, TrendingUp, TrendingDown, Info, Plus, Trash2, HandCoins } from "lucide-react";
+import { Section, Skeleton, ErrorBox, Modal, Field } from "../components/ui";
+import { useAllOrderFinancials, useExpenses, usePayments, useRefunds, useSettings, useSalaryPayouts, useWrite } from "../hooks/queries";
+import { supabase, unwrap } from "../lib/supabase";
+import { toCents } from "../lib/money";
+import type { SalaryPayout } from "../lib/types";
 import { PEOPLE, splitProfit, profitBetween, monthlyRows, type SalaryData } from "../lib/salary";
 import { fmt } from "../lib/money";
 
@@ -34,6 +37,8 @@ export function SalaryPage() {
     const r = profitBetween(data, from, end);
     return { ...r, ...splitProfit(r.profit) };
   }, [data, scope, now]);
+  const payouts = useSalaryPayouts();
+  const allTime = useMemo(() => data ? splitProfit(profitBetween(data, new Date(2020, 0, 1), new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999)).profit) : null, [data, now]);
   const rows = useMemo(() => {
     if (!data) return [];
     const all = monthlyRows(data, now.getFullYear(), now);
@@ -100,6 +105,7 @@ export function SalaryPage() {
                 <div className={`font-display text-4xl font-bold tabular-nums ${amt < 0 ? "text-negative" : "text-teal-900"}`}>{fmt(amt)}</div>
                 <div className="mt-1 text-xs text-charcoal/55">{amt < 0 ? "Nothing to pay out yet" : `${Math.round(p.share * 100)}% of ${fmt(result.profit)} profit`}</div>
               </div>
+              <PaidBox person={p.key} name={p.name} payouts={(payouts.data ?? []).filter((x) => x.person === p.key)} earnedAllTime={allTime ? allTime[p.key] : 0} color={c} />
             </div>
           );
         })}
@@ -140,6 +146,74 @@ export function SalaryPage() {
       <p className="flex gap-2 text-xs text-charcoal/50"><Info size={14} className="mt-0.5 shrink-0" />
         <span>Each person's share of the estimated profit, not payroll or a tax figure. Howaida is the legal owner, so ask the accountant how Fady's share should be paid and reported.{includeLabor && " Owner labor is turned on in Settings, so profit already has labor taken out: this split comes on top of it."}</span>
       </p>
+    </div>
+  );
+}
+
+/* "Paid" box under each profile: total paid so far (all time), what is still owed, and + Add payment. */
+function PaidBox({ person, name, payouts, earnedAllTime, color }: { person: "fady" | "howaida"; name: string; payouts: SalaryPayout[]; earnedAllTime: number; color: { from: string; to: string; soft: string } }) {
+  const write = useWrite();
+  const [open, setOpen] = useState(false);
+  const [show, setShow] = useState(false);
+  const today = new Date();
+  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const [f, setF] = useState({ amount: "", paid_on: iso, note: "" });
+  const [err, setErr] = useState("");
+  const paid = payouts.reduce((s, x) => s + toCents(x.amount), 0);
+  const owed = Math.max(0, earnedAllTime) - paid;
+
+  const save = async () => {
+    const amount = Number(f.amount);
+    if (!(amount > 0)) { setErr("Enter an amount above $0."); return; }
+    setErr("");
+    try {
+      await write.mutateAsync(async () => unwrap(await supabase.from("salary_payouts").insert({ person, amount: Math.round(amount * 100) / 100, paid_on: f.paid_on, note: f.note.trim() }).select("id")));
+      setOpen(false); setF({ amount: "", paid_on: iso, note: "" });
+    } catch (e) { setErr((e as Error).message); }
+  };
+  const remove = async (x: SalaryPayout) => {
+    if (!window.confirm(`Remove the ${fmt(toCents(x.amount))} payment of ${x.paid_on}?`)) return;
+    await write.mutateAsync(async () => unwrap(await supabase.from("salary_payouts").update({ deleted_at: new Date().toISOString() }).eq("id", x.id).select("id")));
+  };
+
+  return (
+    <div className="relative mt-4 rounded-2xl border p-3" style={{ background: color.soft, borderColor: "rgba(15,76,76,.08)" }}>
+      <div className="flex items-center gap-3">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white" style={{ background: `linear-gradient(135deg,${color.from},${color.to})` }}><HandCoins size={17} /></span>
+        <div className="min-w-0 flex-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-charcoal/60">Paid so far</div>
+          <div className="font-display text-2xl font-bold leading-tight tabular-nums text-teal-900">{fmt(paid)}</div>
+        </div>
+        <button type="button" className="btn-gold btn-sm" onClick={() => setOpen(true)} aria-label={`Add a payment to ${name}`}><Plus size={15} /> Add</button>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-charcoal/60">
+        <span>{owed > 0 ? <>Still owed <b className="text-teal-900">{fmt(owed)}</b> (all time)</> : owed < 0 ? <>Paid <b className="text-negative">{fmt(-owed)}</b> more than earned</> : earnedAllTime > 0 ? "All paid up" : "Nothing earned yet (loss so far)"}</span>
+        {payouts.length > 0 && <button type="button" className="font-medium text-teal-800 underline" onClick={() => setShow((v) => !v)}>{show ? "Hide" : `${payouts.length} payment${payouts.length === 1 ? "" : "s"}`}</button>}
+      </div>
+      {show && (
+        <ul className="mt-2 divide-y divide-ivory-200 rounded-xl bg-white/80 text-sm">
+          {payouts.map((x) => (
+            <li key={x.id} className="flex items-center gap-2 px-3 py-2">
+              <span className="w-20 shrink-0 text-xs text-charcoal/60">{x.paid_on}</span>
+              <span className="min-w-0 flex-1 truncate text-xs text-charcoal/70">{x.note}</span>
+              <b className="tabular-nums text-teal-900">{fmt(toCents(x.amount))}</b>
+              <button type="button" className="p-1 text-charcoal/40 hover:text-negative" aria-label="Remove payment" onClick={() => remove(x)}><Trash2 size={14} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Modal open={open} onClose={() => setOpen(false)} title={`Add a payment to ${name}`}>
+        <div className="space-y-3">
+          <Field label="Amount paid ($)"><input className="input" type="number" inputMode="decimal" min="0" step="0.01" autoFocus value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></Field>
+          <Field label="Date"><input className="input" type="date" value={f.paid_on} onChange={(e) => setF({ ...f, paid_on: e.target.value })} /></Field>
+          <Field label="Note (optional)" hint="For example: Zelle, cash, December share"><input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+          {err && <p className="text-sm text-negative">{err}</p>}
+          <div className="flex justify-end gap-2 pt-1">
+            <button type="button" className="btn-ghost btn-sm" onClick={() => setOpen(false)}>Cancel</button>
+            <button type="button" className="btn-gold btn-sm" disabled={write.isPending} onClick={save}>{write.isPending ? "Saving…" : "Save payment"}</button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

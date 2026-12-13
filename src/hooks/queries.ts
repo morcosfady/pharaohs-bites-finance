@@ -5,7 +5,7 @@ import { supabase, unwrap } from "../lib/supabase";
 import type {
   BusinessSettings, TaxSettings, Product, ProductCategory, Ingredient, Recipe, Customer, Order, OrderFinancial,
   ProductSale, Payment, Refund, Expense, ExpenseCategory, DeliveryRecord, TaxAdjustment, TaxPeriodSummary, AuditLog,
-  BankAccount, BankTransaction, BankRule, ReceiptFile, ExpenseItem, NeedsReceiptRow, ExpenseTaxRow, TaxSummaryRow, TaxQuality, TaxExtras, ExpenseSettings, MileageLog, MileageSettings, IrsMileageRate, MileagePlace,
+  BankAccount, BankTransaction, BankRule, ReceiptFile, ExpenseItem, NeedsReceiptRow, ExpenseTaxRow, TaxSummaryRow, TaxQuality, TaxExtras, ExpenseSettings, MileageLog, MileageSettings, IrsMileageRate, MileagePlace, SalaryPayout,
 } from "../lib/types";
 import type { DateRange } from "../lib/dates";
 import type { DeliveryOrder } from "../lib/deliveryProfit";
@@ -227,6 +227,11 @@ export function useDeliveries() {
 export function useTaxAdjustments() {
   return useQuery({ queryKey: ["tax_adjustments"], queryFn: async () => unwrap(await supabase.from("tax_adjustments").select("*").order("adjusted_on", { ascending: false })) as TaxAdjustment[] });
 }
+/** Salary tab: money paid out to Fady / Howaida (newest first). */
+export function useSalaryPayouts() {
+  return useQuery({ queryKey: ["salary_payouts"], queryFn: async () =>
+    unwrap(await supabase.from("salary_payouts").select("*").is("deleted_at", null).order("paid_on", { ascending: false }).order("created_at", { ascending: false })) as SalaryPayout[] });
+}
 export function useTaxSummaries() {
   return useQuery({ queryKey: ["tax_summaries"], queryFn: async () => unwrap(await supabase.from("tax_period_summaries").select("*").order("period_start", { ascending: false })) as TaxPeriodSummary[] });
 }
@@ -299,7 +304,7 @@ export function subscribeOrders(onChange: () => void) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const fire = () => { clearTimeout(timer); timer = setTimeout(onChange, 400); };
   let ch = supabase.channel("pb-live");
-  for (const table of ["orders", "order_items", "expenses", "payments", "refunds", "customers"]) {
+  for (const table of ["orders", "order_items", "expenses", "payments", "refunds", "customers", "salary_payouts"]) {
     ch = ch.on("postgres_changes", { event: "*", schema: "public", table }, fire);
   }
   ch.subscribe();
