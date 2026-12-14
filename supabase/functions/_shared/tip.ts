@@ -1,4 +1,4 @@
-// Driver tip (delivery orders only, chosen before payment). Pure, integer cents, unit tested
+// Tip (delivery and pickup since 2026-12-14, chosen before payment). Pure, integer cents, unit tested
 // from src/test/tip.test.ts. 100% of the tip goes to the driver: it is never taxed, never
 // counted as food sales, never part of the promo logic, and the dashboard shows it apart.
 export const TIP_PERCENTS = [10, 15, 20] as const;
@@ -29,7 +29,7 @@ export function computeTip(raw: TipRequest, subtotalCents: number, isDelivery: b
   const type = raw.type;
   if (type === undefined || type === "none") return { ok: true, tip: NO_TIP };
   if (type !== "percent" && type !== "custom") return { ok: false, error: "invalid tip" };
-  if (!isDelivery) return { ok: false, error: "a driver tip is only for delivery orders" };
+  void isDelivery; // pickup orders may tip too (owner, 2026-12-14)
   if (type === "percent") {
     const pct = raw.percent;
     if (typeof pct !== "number" || !(TIP_PERCENTS as readonly number[]).includes(pct)) return { ok: false, error: "tip percent must be 10, 15 or 20" };

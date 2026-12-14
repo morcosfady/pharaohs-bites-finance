@@ -58,7 +58,7 @@ export function OrdersPage() {
     if (f.tax === "taxable" && toCents(o.tax_amount) === 0) return false;
     if (f.tax === "exempt" && toCents(o.tax_amount) > 0) return false;
     if (f.tip === "tip" && !(o.tip_cents > 0)) return false;
-    if (f.tip === "unpaid" && !(o.tip_cents > 0 && !o.tip_paid_out)) return false;
+    if (f.tip === "unpaid" && !(o.tip_cents > 0 && !o.tip_paid_out && o.delivery_method !== "pickup")) return false;
     if (f.profit === "profitable" && o.profit <= 0) return false;
     if (f.profit === "unprofitable" && o.profit > 0) return false;
     if (q && !o.search.includes(q.toLowerCase())) return false;
@@ -137,7 +137,8 @@ export function OrdersPage() {
 function TipsCard({ orders }: { orders: Order[] }) {
   const write = useWrite(); const toast = useToast();
   const [open, setOpen] = useState(false);
-  const live = orders.filter((o) => o.status !== "cancelled" && (o.tip_cents ?? 0) > 0);
+  // pickup tips (allowed since 2026-12-14) stay with the kitchen: no driver to hand them to
+  const live = orders.filter((o) => o.status !== "cancelled" && o.delivery_method !== "pickup" && (o.tip_cents ?? 0) > 0);
   const week = useMemo(() => rangeFor("this_week"), []); const month = useMemo(() => rangeFor("this_month"), []);
   const inW = live.filter((o) => inRange(o.created_at, week)), inM = live.filter((o) => inRange(o.created_at, month));
   const unpaid = live.filter((o) => !o.tip_paid_out);

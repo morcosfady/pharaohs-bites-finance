@@ -86,7 +86,7 @@ export function receiptHtml(orderNumber: string, info: OrderInfo, lines: Array<{
 ${info.discount ? `<tr><td style="padding:3px 0">Promo ${info.promo ?? ""}</td><td align="right">-${money(info.discount)}</td></tr>` : ""}
 <tr><td style="padding:3px 0">${info.pickup ? "Pickup" : `Delivery (${info.miles} mi)`}</td><td align="right">${info.pickup ? "Free" : money(deliveryFee)}</td></tr>
 <tr><td style="padding:3px 0">Sales tax${rate > 0 ? ` (${pctLabel(rate)})` : ""}</td><td align="right">${money(taxCents / 100)}</td></tr>
-${tipCents > 0 ? `<tr><td style="padding:3px 0">Driver tip${tipPct ? ` (${tipPct}%)` : ""}</td><td align="right">${money(tipCents / 100)}</td></tr>` : ""}
+${tipCents > 0 ? `<tr><td style="padding:3px 0">${info.pickup ? "Tip" : "Driver tip"}${tipPct ? ` (${tipPct}%)` : ""}</td><td align="right">${money(tipCents / 100)}</td></tr>` : ""}
 <tr><td style="padding:10px 0 0;color:#c9a24a;font-size:17px;border-top:1px solid #3a3226">Total</td><td align="right" style="padding:10px 0 0;color:#c9a24a;font-size:17px;border-top:1px solid #3a3226"><b>${money(total)}</b></td></tr></table></td></tr>
 <tr><td style="padding:22px 28px 4px;color:#c9a24a;font-size:12px;letter-spacing:2px">${info.pickup ? "PICKUP" : "DELIVERY"}</td></tr>
 <tr><td style="padding:0 28px 22px;color:#f3e9d2;font-size:15px;line-height:1.6">${esc(when)}${win ? " &middot; " + esc(win) : ""}<br><span style="color:#b9a880">${esc(info.pickup ? (Deno.env.get("KITCHEN_ADDRESS") ?? "We will send you the pickup address") : info.address)}</span></td></tr>
@@ -158,7 +158,7 @@ export async function notifyAll(supabase: ReturnType<typeof createClient>, order
     const { data: pRow } = await supabase.from("orders").select("promo_code").eq("order_number", orderNumber).maybeSingle();
     const promoUsed = String(pRow?.promo_code ?? "").trim(); // the promo code kept on the saved order (blank = none)
     const taxLine = `Sales tax${m.taxRate > 0 ? ` (${pctLabel(m.taxRate)})` : ""}`;
-    const tipLine = m.tipCents > 0 ? `Driver tip: $${(m.tipCents / 100).toFixed(2)}${m.tipPercent ? ` (${m.tipPercent}%)` : ""}` : "";
+    const tipLine = m.tipCents > 0 ? `${info.pickup ? "Tip" : "Driver tip"}: $${(m.tipCents / 100).toFixed(2)}${m.tipPercent ? ` (${m.tipPercent}%)` : ""}` : "";
     const lines = info.items.map((i) => ({ qty: i.quantity, name: names.get(i.slug) ?? i.slug, options: i.options, slug: i.slug }));
 
     const topic = Deno.env.get("NTFY_TOPIC");

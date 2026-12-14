@@ -48,9 +48,9 @@ describe("no tip, pickup and bad shapes", () => {
     expect(computeTip({ type: "none" }, 4000, true)).toEqual({ ok: true, tip: { type: "none", percent: null, cents: 0 } });
     expect(computeTip({}, 4000, true).ok).toBe(true);
   });
-  it("refuses a tip on a pickup order", () => {
-    expect(computeTip({ type: "percent", percent: 15 }, 4000, false)).toEqual({ ok: false, error: "a driver tip is only for delivery orders" });
-    expect(computeTip({ type: "custom", amount_cents: 100 }, 4000, false).ok).toBe(false);
+  it("allows a tip on a pickup order too (since 2026-12-14)", () => {
+    expect(computeTip({ type: "percent", percent: 15 }, 4000, false)).toEqual({ ok: true, tip: { type: "percent", percent: 15, cents: 600 } });
+    expect(computeTip({ type: "custom", amount_cents: 100 }, 4000, false)).toEqual({ ok: true, tip: { type: "custom", percent: null, cents: 100 } });
     expect(computeTip({ type: "none" }, 4000, false).ok).toBe(true);
   });
   it("refuses unknown types and non-objects", () => {
