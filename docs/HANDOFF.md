@@ -586,3 +586,7 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - DB checked: no rule ties tips to delivery (`intake_website_order`, `order_money`, constraints only check tip >= 0 and 10/15/20).
 - **Pending owner approval:** redeploy `create-order` and `delivery-quote` (both bundle tip.ts; `create-order` also ships the pending Arabic names). Live check before: pickup quote with a 15% tip returns 400 "a driver tip is only for delivery orders"; after, it must return the tip cents. Then merge the website branch `pickup-tips`.
 - Open question to owner: pickup tips stay with the kitchen; should they count in profit (and the Salary split)? For now they are kept apart like driver tips.
+
+## Create-order: Saturday Dec 19 pickup (2026-12-15)
+- Commit 8782b30: `WEEKEND_PICKUP_DAYS` (2026-12-19) lets pickup through on that Saturday; removed the leftover index.ts check that still refused pickup tips.
+- NOT deployed (auto mode blocked; owner approval needed). Live is still v119.
