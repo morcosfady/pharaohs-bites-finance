@@ -149,15 +149,15 @@ Deno.serve(async (req) => {
   const dateProblem = deliveryDateProblem(requestedDate);
   if (dateProblem) return json({ ok: false, error: dateProblem }, 400, headers);
   const requestedAt: string = requestedDate.toISOString();
-  // Pickup is Monday to Friday only; Saturday and Sunday are delivery only.
-  if (isPickup) {
+  // Pickup is Monday to Friday only; Saturday and Sunday are delivery only,
+  // except special weekend days the owner opened for pickup (keep in sync with SPECIAL_DAYS in the website's main.js).
+  const WEEKEND_PICKUP_DAYS = new Set(["2026-12-19"]);
+  if (isPickup && !WEEKEND_PICKUP_DAYS.has(dayIn(KITCHEN_TZ, requestedDate))) {
     const wd = new Date(dayIn(KITCHEN_TZ, requestedDate) + "T12:00:00Z").getUTCDay();
     if (wd === 0 || wd === 6) return json({ ok: false, error: "Pickup is not available on Saturday or Sunday. Please choose delivery or a weekday." }, 400, headers);
   }
   // The tip: shape is checked here, amount is recomputed from the server's own subtotal in priceBasket.
   if (body.tip != null && (typeof body.tip !== "object" || Array.isArray(body.tip))) return json({ ok: false, error: "invalid tip" }, 400, headers);
-  const tipType = (body.tip as { type?: unknown } | null)?.type;
-  if (isPickup && tipType != null && tipType !== "none") return json({ ok: false, error: "a driver tip is only for delivery orders" }, 400, headers);
   if (body.expected_total_cents != null && !Number.isInteger(body.expected_total_cents)) return json({ ok: false, error: "invalid expected total" }, 400, headers);
 
   if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > MAX_ITEMS) {
