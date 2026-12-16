@@ -143,6 +143,17 @@ const AR_NAMES: Record<string, string> = {
   "party-tray": "صينية الحفلة",
 };
 
+// Rice pudding toppings in Arabic for the owner alert, e.g. "Toppings: Mixed nuts + Cinnamon" -> "مكسرات + قرفة".
+// Only when every topping is known, so the Arabic line never shows half a translation.
+const AR_TOPPINGS: Record<string, string> = { "Mixed nuts": "مكسرات", "Cinnamon": "قرفة" };
+export function arOptions(opts: string): string {
+  const m = /^Toppings:\s*(.+)$/.exec((opts ?? "").trim());
+  if (!m) return "";
+  const parts = m[1].split("+").map((p) => AR_TOPPINGS[p.trim()]);
+  return parts.every(Boolean) ? parts.join(" + ") : "";
+}
+const arLine = (slug: string, opts: string) => { const o = arOptions(opts); return `${AR_NAMES[slug]}${o ? ` (${o})` : ""}`; };
+
 export async function notifyAll(supabase: ReturnType<typeof createClient>, orderNumber: string, info: OrderInfo) {
   try {
     const { data: prods } = await supabase.from("products").select("slug, name, selling_price").in("slug", info.items.map((i) => i.slug));
@@ -170,7 +181,7 @@ export async function notifyAll(supabase: ReturnType<typeof createClient>, order
       const note = info.instructions.replace(/^(?:Delivery|Pickup) window: [^|]+\|?\s*/, "").trim();
       const placed = new Date().toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" });
       const usd = (n: number) => "$" + n.toFixed(2);
-      const itemLines = info.items.flatMap((i) => [`🍽️ ${i.quantity} × ${names.get(i.slug) ?? i.slug}${i.options ? " (" + i.options + ")" : ""} — ${usd(i.quantity * (prices.get(i.slug) ?? 0))}`, ...(AR_NAMES[i.slug] ? [`🇪🇬 ${AR_NAMES[i.slug]}`] : [])]);
+      const itemLines = info.items.flatMap((i) => [`🍽️ ${i.quantity} × ${names.get(i.slug) ?? i.slug}${i.options ? " (" + i.options + ")" : ""} — ${usd(i.quantity * (prices.get(i.slug) ?? 0))}`, ...(AR_NAMES[i.slug] ? [`🇪🇬 ${arLine(i.slug, i.options)}`] : [])]);
       const rule = "━━━━━━━━━━━━━━━━";
       const text = [
         `🔖 Order: ${orderNumber}`,
@@ -213,7 +224,7 @@ export async function notifyAll(supabase: ReturnType<typeof createClient>, order
           ...(note ? [`📝 <i>${esc(note)}</i>`] : []),
           bar,
           "<b>🛒 ITEMS</b>",
-          ...info.items.flatMap((i) => [`🍽️ <b>${i.quantity} ×</b> ${esc(names.get(i.slug) ?? i.slug)}${i.options ? " (" + esc(i.options) + ")" : ""} — ${usd(i.quantity * (prices.get(i.slug) ?? 0))}`, ...(AR_NAMES[i.slug] ? [`🇪🇬 <i>${esc(AR_NAMES[i.slug])}</i>`] : [])]),
+          ...info.items.flatMap((i) => [`🍽️ <b>${i.quantity} ×</b> ${esc(names.get(i.slug) ?? i.slug)}${i.options ? " (" + esc(i.options) + ")" : ""} — ${usd(i.quantity * (prices.get(i.slug) ?? 0))}`, ...(AR_NAMES[i.slug] ? [`🇪🇬 <i>${esc(arLine(i.slug, i.options))}</i>`] : [])]),
           bar,
           `🧮 Dishes: ${usd(subtotal + (info.discount ?? 0))}`,
           ...(info.discount ? [`🏷️ Promo ${esc(info.promo ?? "")}: -${usd(info.discount)}`] : []),
