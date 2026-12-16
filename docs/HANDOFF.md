@@ -590,3 +590,15 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 ## Create-order: Saturday Dec 19 pickup (2026-12-15)
 - Commit 8782b30: `WEEKEND_PICKUP_DAYS` (2026-12-19) lets pickup through on that Saturday; removed the leftover index.ts check that still refused pickup tips.
 - NOT deployed (auto mode blocked; owner approval needed). Live is still v119.
+
+## QA pass + icon refresh (2026-12-15)
+- Bugs fixed (live):
+  - Expense date filters used UTC dates, so month/week ranges pulled in the next day (Last month counted Dec 1). Now local dates (`toInputDate`) in queries.ts.
+  - Sales-tax countdown (bell, Tax page, insights) was 1 day short (date read as UTC). Now `parseISO`; dates shown as "Dec 26".
+  - Record payment default time was UTC (evening payments landed 6 h ahead, next day). Now local time.
+  - CSV import defaulted to retired "completed" status; now "confirmed". Date-only import dates saved at local noon.
+  - Home "Latest orders": edit button was nested inside the row link (invalid HTML); row redesigned (status icon, name + badge, number + date, amount, chevron).
+- Demo mock: added `.range()` (Website Pulse crashed in demo) and a simple `expense_tax_view` (Where the money goes was empty in demo).
+- Checked, not a bug: expense_tax_view leaves out auto "Kitchen" order_cost entries on purpose.
+- Icons: new `src/components/icons.tsx` (IconChip + tones), `navItems.ts` (one list for sidebar, phone bar, page headers), `autoIcon.ts` (section icon from title). Sidebar colored chips, phone bar active pill with order badge, every PageHeader and Section has an icon. Home, Salary, Sales, Sales Trends emojis replaced with line icons (food group emojis in menuViz kept).
+- Tests 218 passing (new local-date test). CI deployed.
