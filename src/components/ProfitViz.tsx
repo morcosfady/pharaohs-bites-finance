@@ -1,5 +1,5 @@
 import { ResponsiveContainer, AreaChart, Area, PieChart, Pie, Cell } from "recharts";
-import { TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, Sparkles, Handshake } from "lucide-react";
 import { Section } from "./ui";
 import { fmt, pct, change } from "../lib/money";
 
@@ -13,7 +13,7 @@ import { fmt, pct, change } from "../lib/money";
 function Delta({ cur, prev, invert }: { cur: number; prev?: number | null; invert?: boolean }) {
   if (prev == null || (prev === 0 && cur === 0)) return null;
   const ch = change(cur, prev);
-  if (ch == null) return <span className="text-xs text-charcoal/50">first time 🎉</span>;
+  if (ch == null) return <span className="inline-flex items-center gap-1 text-xs text-charcoal/50"><Sparkles size={12} />first time</span>;
   const good = invert ? ch <= 0 : ch >= 0;
   return (
     <span className={`inline-flex items-center gap-0.5 text-xs font-medium ${ch === 0 ? "text-charcoal/50" : good ? "text-positive" : "text-negative"}`}>
@@ -75,7 +75,7 @@ export function ProfitSplit({ profit, label }: { profit: number; label: string }
   const shape = [{ name: "Fady", value: 60 }, { name: "Howaida", value: 40 }];
   const colors = ["#D4A72C", "#0F4C4C"];
   return (
-    <Section title={`🤝 ${loss ? "Loss" : "Profit"} split — Fady & Howaida`} className="mb-4" right={<span className="text-xs text-charcoal/50">{label} · 60 / 40</span>}>
+    <Section icon={Handshake} tone="purple" title={`${loss ? "Loss" : "Profit"} split: Fady & Howaida`} className="mb-4" right={<span className="text-xs text-charcoal/50">{label} · 60 / 40</span>}>
       <div className="flex flex-col items-center gap-5 sm:flex-row sm:justify-center">
         <div className="relative h-[168px] w-[168px] shrink-0">
           <ResponsiveContainer width="100%" height="100%">

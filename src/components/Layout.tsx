@@ -1,34 +1,14 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, ShoppingBag, BarChart3, Users, Receipt, CreditCard, Truck, FileText, Percent, Settings, Database, LogOut, Menu, Bell, X, Lightbulb, ChefHat, CircleDollarSign, CalendarDays, Activity, Ticket, TrendingUp, Wallet } from "lucide-react";
+import { LogOut, Menu, Bell, X } from "lucide-react";
+import { NAV, MOBILE } from "./navItems";
+import { TONES } from "./icons";
 import { useAuth } from "../hooks/useAuth";
 import { useAdvanced } from "../hooks/useMode";
 import { useQueryClient } from "@tanstack/react-query";
 import { subscribeOrders, useOrders, useTaxSettings } from "../hooks/queries";
-import { differenceInCalendarDays } from "date-fns";
+import { differenceInCalendarDays, parseISO } from "date-fns";
 
-const NAV = [
-  { to: "/", label: "Home", icon: LayoutDashboard, end: true },
-  { to: "/orders", label: "Orders", icon: ShoppingBag },
-  { to: "/sales-trends", label: "Sales", icon: TrendingUp, color: "#D4A72C" },
-  { to: "/salary", label: "Salary", icon: Wallet, color: "#0F4C4C" },
-  { to: "/calendar", label: "Kitchen Calendar", icon: CalendarDays, color: "#b79cf0" },
-  { to: "/pulse", label: "Website Pulse", icon: Activity, color: "#d9822b" },
-  { to: "/promos", label: "Promos", icon: Ticket, color: "#d6577a" },
-  { to: "/menu", label: "Menu & Profit", icon: ChefHat },
-  { to: "/sales", label: "Sales by Dish", icon: CircleDollarSign },
-  { to: "/customers", label: "Customers", icon: Users },
-  { to: "/expenses", label: "Expenses", icon: Receipt },
-  { to: "/reports", label: "Reports", icon: FileText },
-  { to: "/performance", label: "Best Sellers", icon: BarChart3, advanced: true },
-  { to: "/payments", label: "Payments", icon: CreditCard, advanced: true },
-  { to: "/deliveries", label: "Deliveries", icon: Truck, advanced: true },
-  { to: "/tax", label: "Sales Tax", icon: Percent, advanced: true },
-  { to: "/insights", label: "Insights", icon: Lightbulb, advanced: true },
-  { to: "/data", label: "Import / Export", icon: Database, advanced: true },
-  { to: "/settings", label: "Settings", icon: Settings },
-];
-const MOBILE = ["/", "/orders", "/sales-trends", "/menu", "/expenses"];
 
 export function Layout() {
   const { adminName, signOut } = useAuth();
@@ -43,7 +23,7 @@ export function Layout() {
   const { data: orders } = useOrders({ limit: 300 });
   const { data: tax } = useTaxSettings();
   const pending = orders?.filter((o) => o.status === "pending_whatsapp_confirmation").length ?? 0;
-  const taxDays = tax?.next_due_date ? differenceInCalendarDays(new Date(tax.next_due_date), new Date()) : null;
+  const taxDays = tax?.next_due_date ? differenceInCalendarDays(parseISO(tax.next_due_date), new Date()) : null;
   const notices = [
     pending > 0 ? { text: `${pending} pending order${pending > 1 ? "s" : ""} to confirm`, to: "/orders?status=pending_whatsapp_confirmation" } : null,
     taxDays != null && taxDays <= (tax?.reminder_days_before ?? 14) ? { text: taxDays < 0 ? "Sales-tax due date has passed" : `Sales-tax return due in ${taxDays} day${taxDays === 1 ? "" : "s"}`, to: "/tax" } : null,
@@ -53,9 +33,12 @@ export function Layout() {
   const nav = (
     <nav className="flex flex-col gap-0.5 p-3">
       {items.map((n) => (
-        <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${isActive ? (n.color ? "font-medium" : "bg-gold/15 font-medium text-gold-soft") : "text-ivory/75 hover:bg-white/5 hover:text-ivory"}`} style={({ isActive }) => (n.color && isActive ? { backgroundColor: `${n.color}2e`, color: n.color } : undefined)}>
-          <n.icon size={18} style={n.color ? { color: n.color } : undefined} /> {n.label}
-          {n.to === "/orders" && pending > 0 && <span className="ml-auto rounded-full bg-gold px-2 py-0.5 text-[10px] font-semibold text-teal-900">{pending}</span>}
+        <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `group flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition ${isActive ? "bg-white/10 font-medium text-ivory shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)]" : "text-ivory/75 hover:bg-white/5 hover:text-ivory"}`}>
+          {({ isActive }) => (<>
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] transition" style={{ color: isActive ? "#0b2f2f" : TONES[n.tone].lt, background: isActive ? TONES[n.tone].lt : `${TONES[n.tone].lt}1f`, boxShadow: `inset 0 0 0 1px ${TONES[n.tone].lt}33` }}><n.icon size={17} strokeWidth={2} /></span>
+            {n.label}
+            {n.to === "/orders" && pending > 0 && <span className="ml-auto rounded-full bg-gold px-2 py-0.5 text-[10px] font-semibold text-teal-900">{pending}</span>}
+          </>)}
         </NavLink>
       ))}
       {!advanced && <NavLink to="/settings" className="mt-2 rounded-lg px-3 py-2 text-[11px] uppercase tracking-wider text-ivory/40 hover:text-ivory/70">More tools: turn on Advanced in Settings</NavLink>}
@@ -115,8 +98,14 @@ export function Layout() {
         {/* mobile bottom nav */}
         <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-ivory-200 bg-white/95 backdrop-blur md:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
           {NAV.filter((n) => MOBILE.includes(n.to)).map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[10px] ${isActive ? "text-teal-800" : "text-charcoal/50"}`}>
-              <n.icon size={20} />{n.label}
+            <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-1.5 text-[10px] ${isActive ? "font-semibold text-teal-900" : "text-charcoal/55"}`}>
+              {({ isActive }) => (<>
+                <span className="relative inline-flex h-8 w-12 items-center justify-center rounded-full transition" style={isActive ? { background: `linear-gradient(135deg, ${TONES[n.tone].from}, ${TONES[n.tone].to})`, color: TONES[n.tone].fg, boxShadow: `inset 0 0 0 1px ${TONES[n.tone].ring}` } : undefined}>
+                  <n.icon size={20} strokeWidth={isActive ? 2.2 : 1.8} />
+                  {n.to === "/orders" && pending > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-gold px-1 text-center text-[9px] font-bold leading-4 text-teal-900">{pending}</span>}
+                </span>
+                {n.label}
+              </>)}
             </NavLink>
           ))}
         </nav>

@@ -124,6 +124,15 @@ function viewProductSales(): Row[] {
   });
 }
 
+/* Simplified expense_tax_view: one line per live expense with its category name (no item splits in the demo). */
+function viewExpenseTax(): Row[] {
+  return store.expenses.filter((e) => !e.deleted_at && e.auto_source !== "order_cost").map((e) => {
+    const c = store.expense_categories.find((x) => x.id === e.category_id);
+    return { expense_id: e.id, expense_date: e.expense_date, vendor: e.vendor, description: e.description, category_id: e.category_id, category_name: c?.name ?? "Uncategorized",
+      total_amount: r2(n(e.total_amount ?? n(e.amount_before_tax) + n(e.sales_tax_paid))), business_pct: e.business_pct ?? 100, receipt_path: e.receipt_path ?? "", review_status: e.review_status ?? null, auto_source: e.auto_source ?? null, line_no: 1 };
+  });
+}
+
 /* ---- embeds (relations) --------------------------------------------------- */
 const EMBEDS: Record<string, Record<string, { table: string; fk: string; many: boolean; on?: string }>> = {
   orders: { order_items: { table: "order_items", fk: "order_id", many: true }, payments: { table: "payments", fk: "order_id", many: true }, refunds: { table: "refunds", fk: "order_id", many: true }, delivery_records: { table: "delivery_records", fk: "order_id", many: true }, order_status_history: { table: "order_status_history", fk: "order_id", many: true } },
@@ -152,7 +161,7 @@ function embed(table: string, rows: Row[], select: string): Row[] {
 /* ---- query builder -------------------------------------------------------- */
 type Filter = (r: Row) => boolean;
 class Builder implements PromiseLike<{ data: unknown; error: null | { message: string } }> {
-  private filters: Filter[] = []; private orderBy: { col: string; asc: boolean } | null = null; private lim: number | null = null;
+  private filters: Filter[] = []; private orderBy: { col: string; asc: boolean } | null = null; private lim: number | null = null; private off = 0;
   private mode: "select" | "insert" | "update" | "upsert" | "delete" = "select"; private payload: Row | Row[] | null = null; private sel = "*"; private one: "single" | "maybe" | null = null; private countOnly = false; private conflict = "id";
   private table: string;
   constructor(table: string) { this.table = table; }
@@ -176,15 +185,16 @@ class Builder implements PromiseLike<{ data: unknown; error: null | { message: s
   in(c: string, v: unknown[]) { this.filters.push((r) => v.includes(r[c])); return this; }
   order(col: string, o?: { ascending?: boolean }) { this.orderBy = { col, asc: o?.ascending !== false }; return this; }
   limit(nn: number) { this.lim = nn; return this; }
+  range(from: number, to: number) { this.off = from; this.lim = to - from + 1; return this; }
   single() { this.one = "single"; return this; }
   maybeSingle() { this.one = "maybe"; return this; }
   private rows(): Row[] {
-    const base = this.table === "order_financials" ? viewOrderFinancials() : this.table === "product_sales" ? viewProductSales() : (store[this.table] ?? []);
+    const base = this.table === "order_financials" ? viewOrderFinancials() : this.table === "product_sales" ? viewProductSales() : this.table === "expense_tax_view" ? viewExpenseTax() : (store[this.table] ?? []);
     return base.filter((r) => this.filters.every((f) => f(r)));
   }
   private finish(rows: Row[]) {
     if (this.orderBy) { const { col, asc } = this.orderBy; rows = [...rows].sort((a, b) => (String(a[col] ?? "") < String(b[col] ?? "") ? -1 : String(a[col] ?? "") > String(b[col] ?? "") ? 1 : 0) * (asc ? 1 : -1)); }
-    if (this.lim != null) rows = rows.slice(0, this.lim);
+    if (this.off || this.lim != null) rows = rows.slice(this.off, this.lim != null ? this.off + this.lim : undefined);
     const data = embed(this.table, rows, this.sel);
     if (this.one === "single") return data.length ? { data: data[0], error: null } : { data: null, error: { message: "Row not found" } };
     if (this.one === "maybe") return { data: data[0] ?? null, error: null };

@@ -21,7 +21,7 @@ export function ReviewInbox() {
   const empty = !review.isLoading && !moneyIn.isLoading && !dupes.length && !needs.length && !incoming.length;
 
   if (review.isLoading || moneyIn.isLoading) return <Skeleton rows={4} className="card p-5" />;
-  if (empty) return <div className="card"><EmptyState title="Inbox zero 🎉" hint="Nothing to review. New bank charges that need a decision will show up here." /></div>;
+  if (empty) return <div className="card"><EmptyState title="Inbox zero" hint="Nothing to review. New bank charges that need a decision will show up here." /></div>;
 
   return (
     <div className="space-y-5">

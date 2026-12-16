@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, subMonths, subQuarters, format, differenceInCalendarDays } from "date-fns";
+import { startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, subMonths, subQuarters, format, differenceInCalendarDays, parseISO } from "date-fns";
 import { PageHeader, Section, Field, Skeleton, ErrorBox, KpiCard, Badge, useToast, Modal } from "../components/ui";
 import { useTaxSettings, useProducts, useTaxAdjustments, useTaxSummaries, useAllOrderFinancials, useRefunds, useOrders, useWrite } from "../hooks/queries";
 import { fmt, toCents, sum, fromCents } from "../lib/money";
 import { REVENUE_STATUSES } from "../lib/metrics";
 import { TAX_STATUSES, cls, label } from "../lib/status";
 import { supabase, unwrap } from "../lib/supabase";
-import { toInputDate } from "../lib/dates";
+import { toInputDate, fmtDate } from "../lib/dates";
 import { downloadText, toCsv } from "../lib/csv";
 import type { DeliveryTaxMode, OrderFinancial, TaxSettings, TaxStatus } from "../lib/types";
 
@@ -76,7 +76,7 @@ export function TaxPage() {
     return { count, taxable, tax };
   }, [orders.data, products.data, s]);
 
-  const days = s?.next_due_date ? differenceInCalendarDays(new Date(s.next_due_date), new Date()) : null;
+  const days = s?.next_due_date ? differenceInCalendarDays(parseISO(s.next_due_date), new Date()) : null;
   const review = (products.data ?? []).filter((p) => p.tax_status === "review" && p.is_active);
   const thisMonth = months[0], thisQuarter = quarters[0], current = filing[0];
 
@@ -102,7 +102,7 @@ export function TaxPage() {
     <div>
       <PageHeader title="Sales Tax" crumbs={["Home", "Sales Tax"]} />
       <div className="mb-4 rounded-lg border border-warning/40 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        Texas Sales and Use Tax Permit, first business date <b>{s.tax_start_date}</b>. Dallas combined rate <b>{pctLabel(Number(s.default_tax_rate))}</b> (6.25% state + 1% city + 1% DART). The website charges this at checkout on prepared food, desserts and drinks; bakery items sold without utensils are exempt. Collected tax is held for the Comptroller and is never counted as income. Confirm the feteer exemption and the delivery-tax rule with the Texas Comptroller (800-252-5555).
+        Texas Sales and Use Tax Permit, first business date <b>{fmtDate(s.tax_start_date)}</b>. Dallas combined rate <b>{pctLabel(Number(s.default_tax_rate))}</b> (6.25% state + 1% city + 1% DART). The website charges this at checkout on prepared food, desserts and drinks; bakery items sold without utensils are exempt. Collected tax is held for the Comptroller and is never counted as income. Confirm the feteer exemption and the delivery-tax rule with the Texas Comptroller (800-252-5555).
       </div>
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         <KpiCard label="Tax collected this month" value={thisMonth?.collected ?? 0} formula="Sum of the sales tax on confirmed, not cancelled orders placed this month (items + delivery)." />
@@ -110,11 +110,11 @@ export function TaxPage() {
         <KpiCard label={`Set aside for the ${s.filing_frequency === "monthly" ? "month" : "quarter"}`} value={current?.liability ?? 0} formula="What to keep in the bank for the current filing period: tax collected, minus tax refunded, plus manual adjustments." />
         <KpiCard label="Products needing review" value={review.length} kind="int" invert formula="Products with no tax decision yet. They are charged as taxable (safe side) until you set them." />
       </div>
-      {days != null && days <= s.reminder_days_before && <p className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-negative">{days < 0 ? "Your sales-tax due date has passed." : `Your ${s.filing_frequency} sales-tax return is due in ${days} day${days === 1 ? "" : "s"} (${s.next_due_date}).`} After filing, update the next due date below.</p>}
+      {days != null && days <= s.reminder_days_before && <p className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-negative">{days < 0 ? "Your sales-tax due date has passed." : `Your ${s.filing_frequency} sales-tax return is due in ${days} day${days === 1 ? "" : "s"} (${fmtDate(s.next_due_date)}).`} After filing, update the next due date below.</p>}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Section title="Tax not collected (Oct 1 to go-live)">
-          <p className="text-sm text-charcoal/70">Orders placed from <b>{s.tax_start_date}</b> until sales tax went live on the website were charged <b>no tax</b>. The amount below is an estimate of what is owed on them (taxable dishes x {pctLabel(Number(s.default_tax_rate))}, plus delivery per the rule below). The orders themselves are not changed; the tax comes out of the business.</p>
+          <p className="text-sm text-charcoal/70">Orders placed from <b>{fmtDate(s.tax_start_date)}</b> until sales tax went live on the website were charged <b>no tax</b>. The amount below is an estimate of what is owed on them (taxable dishes x {pctLabel(Number(s.default_tax_rate))}, plus delivery per the rule below). The orders themselves are not changed; the tax comes out of the business.</p>
           <div className="mt-3 grid grid-cols-3 gap-3">
             <div><div className="text-xs uppercase tracking-wider text-charcoal/50">Orders</div><div className="font-display text-2xl font-semibold text-teal-900">{notCollected.count}</div></div>
             <div><div className="text-xs uppercase tracking-wider text-charcoal/50">Taxable sales</div><div className="font-display text-2xl font-semibold text-teal-900">{fmt(notCollected.taxable)}</div></div>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Wallet, TrendingUp, TrendingDown, Info, Plus, Trash2, HandCoins } from "lucide-react";
+import { Wallet, TrendingUp, TrendingDown, Info, Plus, Trash2, HandCoins, Scale, CalendarRange } from "lucide-react";
 import { Section, Skeleton, ErrorBox, Modal, Field } from "../components/ui";
 import { useAllOrderFinancials, useExpenses, usePayments, useRefunds, useSettings, useSalaryPayouts, useWrite } from "../hooks/queries";
 import { supabase, unwrap } from "../lib/supabase";
@@ -112,7 +112,7 @@ export function SalaryPage() {
       </div>
 
       {/* Split bar */}
-      <Section title="⚖️ The split">
+      <Section icon={Scale} tone="purple" title="The split">
         <div className="flex h-9 overflow-hidden rounded-full text-sm font-semibold text-white">
           <div className="flex items-center justify-center" style={{ width: "60%", background: `linear-gradient(90deg,${COLORS.fady.from},${COLORS.fady.to})` }}>Fady 60%</div>
           <div className="flex items-center justify-center" style={{ width: "40%", background: `linear-gradient(90deg,${COLORS.howaida.from},${COLORS.howaida.to})` }}>Howaida 40%</div>
@@ -121,7 +121,7 @@ export function SalaryPage() {
       </Section>
 
       {/* Month by month */}
-      <Section title={`📅 Month by month · ${now.getFullYear()}`}>
+      <Section icon={CalendarRange} tone="teal" title={`Month by month · ${now.getFullYear()}`}>
         <div className="-mx-5 overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr className="bg-ivory-50 text-left text-[11px] uppercase tracking-wider text-teal-900/60">

@@ -72,12 +72,12 @@ export function SalesPage() {
         <>
           <StatHero
             value={tot.revenue} label={`${periodLabel} · dishes sold`}
-            title="💵 Total sales" tone="#0F4C4C"
+            title="Total sales" tone="#0F4C4C"
             tagline={tot.revenue > 0
-              ? "🎉 Real orders, real dollars — here's what customers have paid so far."
+              ? "Real orders, real dollars: here's what customers have paid so far."
               : tot.revenue < 0
-                ? "📉 Refunds outweighed sales this period."
-                : "🌱 A blank slate. Your first order starts the story."}
+                ? "Refunds outweighed sales this period."
+                : "A blank slate. Your first order starts the story."}
           />
           <ProfitSplit profit={profit} label={`${periodLabel} · dishes sold`} />
 

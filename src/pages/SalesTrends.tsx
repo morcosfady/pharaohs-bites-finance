@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, Tooltip as RTooltip, CartesianGrid, BarChart, Bar, Cell, PieChart, Pie, LabelList } from "recharts";
-import { TrendingUp, TrendingDown, Minus, Crown, Users, Truck, CalendarDays, ShoppingBag } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, Crown, Users, Truck, CalendarDays, ShoppingBag, ChartLine, Receipt, Trophy } from "lucide-react";
 import { KpiCard, Section, Skeleton, ErrorBox } from "../components/ui";
 import { useAllOrderFinancials, useRefunds, useProductSales } from "../hooks/queries";
 import { buildBuckets, defaultCount, monthsOfYear, byWeekday, customerKey, type Period, type Bucket } from "../lib/salesTrend";
@@ -143,10 +143,10 @@ export function SalesTrendsPage() {
       )}
 
       {/* Main line chart */}
-      <Section title={period === "year" ? `📈 ${year} vs ${year - 1}, month by month` : `📈 Sales ${PERIODS.find((p) => p.key === period)!.label.toLowerCase()}`}
+      <Section icon={ChartLine} tone="green" title={period === "year" ? `${year} vs ${year - 1}, month by month` : `Sales ${PERIODS.find((p) => p.key === period)!.label.toLowerCase()}`}
         right={<span className="text-xs text-charcoal/50">{period === "year" ? "" : `last ${buckets.length} ${noun}s`}</span>}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <Pills label="Chart type" value={kind} onChange={pickKind} options={[{ key: "line", label: "📈 Line" }, { key: "bar", label: "📊 Bars" }]} />
+          <Pills label="Chart type" value={kind} onChange={pickKind} options={[{ key: "line", label: "Line" }, { key: "bar", label: "Bars" }]} />
           <Pills label="Group by" value={period} onChange={pick} options={PERIODS.map((p) => ({ key: p.key, label: p.label }))} />
         </div>
         <div className="h-72 md:h-80">
@@ -211,7 +211,7 @@ export function SalesTrendsPage() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Period table */}
-        <Section title={`🧾 ${PERIODS.find((p) => p.key === period)!.label} breakdown`}>
+        <Section icon={Receipt} tone="gold" title={`${PERIODS.find((p) => p.key === period)!.label} breakdown`}>
           <div className="-mx-5 overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="bg-ivory-50 text-left text-[11px] uppercase tracking-wider text-teal-900/60">
@@ -239,7 +239,7 @@ export function SalesTrendsPage() {
 
         <div className="space-y-5">
           {/* Top dishes, all time */}
-          <Section title="🏆 Top dishes (all time)">
+          <Section icon={Trophy} tone="gold" title="Top dishes (all time)">
             {dishes.isLoading ? <Skeleton rows={3} /> : topDishes.length === 0 ? <p className="text-sm text-charcoal/50">No dishes sold yet.</p> : (
               <ol className="space-y-2">
                 {topDishes.map((d, i) => (
@@ -255,7 +255,7 @@ export function SalesTrendsPage() {
           </Section>
 
           {/* Weekday + delivery/pickup */}
-          <Section title="📅 Day orders are placed (all time)">
+          <Section icon={CalendarDays} tone="blue" title="Day orders are placed (all time)">
             <div className="h-40">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={weekdays.map((w) => ({ ...w, v: w.sales / 100 }))} margin={{ left: 0, right: 0, top: 6 }}>

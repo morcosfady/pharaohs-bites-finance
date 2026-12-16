@@ -7,7 +7,7 @@ import type {
   ProductSale, Payment, Refund, Expense, ExpenseCategory, DeliveryRecord, TaxAdjustment, TaxPeriodSummary, AuditLog,
   BankAccount, BankTransaction, BankRule, ReceiptFile, ExpenseItem, NeedsReceiptRow, ExpenseTaxRow, TaxSummaryRow, TaxQuality, TaxExtras, ExpenseSettings, MileageLog, MileageSettings, IrsMileageRate, MileagePlace, SalaryPayout,
 } from "../lib/types";
-import type { DateRange } from "../lib/dates";
+import { toInputDate, type DateRange } from "../lib/dates";
 import type { DeliveryOrder } from "../lib/deliveryProfit";
 import type { MarketingExpense } from "../lib/marketing";
 import type { Bill, BudgetRow } from "../lib/bills";
@@ -98,7 +98,7 @@ export function useRefunds(range?: DateRange) {
 export function useExpenses(range?: DateRange) {
   return useQuery({ queryKey: ["expenses", range ? iso(range.from) : "all", range ? iso(range.to) : ""], queryFn: async () => {
     let q = supabase.from("expenses").select("*, expense_categories(name), expense_sources(source_type)").is("deleted_at", null).order("expense_date", { ascending: false });
-    if (range) q = q.gte("expense_date", range.from.toISOString().slice(0, 10)).lte("expense_date", range.to.toISOString().slice(0, 10));
+    if (range) q = q.gte("expense_date", toInputDate(range.from)).lte("expense_date", toInputDate(range.to));
     return unwrap(await q) as Expense[];
   }});
 }
@@ -133,7 +133,7 @@ export function useUpcomingBills(days = 30) {
 }
 /** This month's spending against each category budget. */
 export function useBudgetStatus() {
-  return useQuery({ queryKey: ["budget_status"], queryFn: async () => unwrap(await supabase.rpc("budget_status", { p_month: new Date().toISOString().slice(0, 10) })) as unknown as BudgetRow[] });
+  return useQuery({ queryKey: ["budget_status"], queryFn: async () => unwrap(await supabase.rpc("budget_status", { p_month: toInputDate(new Date()) })) as unknown as BudgetRow[] });
 }
 export interface IngredientItemRow { id: string; description: string; quantity: number | string; unit_price: number | string; line_total: number | string; expenses: { vendor: string; expense_date: string } | null }
 /** Business ingredient line items from read receipts, with the store and date of each purchase. */
@@ -148,7 +148,7 @@ export function useMarketingExpenses(range: DateRange) {
   return useQuery({ queryKey: ["marketing_expenses", iso(range.from), iso(range.to)], queryFn: async () =>
     unwrap(await supabase.from("expenses").select("id, expense_date, vendor, description, total_amount, marketing_channel, receipt_path, expense_categories!inner(name)")
       .eq("expense_categories.name", "Marketing").is("deleted_at", null)
-      .gte("expense_date", range.from.toISOString().slice(0, 10)).lte("expense_date", range.to.toISOString().slice(0, 10)).order("expense_date", { ascending: false })) as unknown as MarketingExpense[] });
+      .gte("expense_date", toInputDate(range.from)).lte("expense_date", toInputDate(range.to)).order("expense_date", { ascending: false })) as unknown as MarketingExpense[] });
 }
 
 /** Delivery orders of a period with their fee, saved miles and any real delivery cost: feeds Menu & Profit -> Delivery. */
@@ -175,7 +175,7 @@ export function useNeedsReceipt() {
 /** Spending lines for a period, one per category (a mixed receipt is split by item). Feeds the category breakdown. */
 export function useCategoryRows(range: DateRange) {
   return useQuery({ queryKey: ["category_rows", iso(range.from), iso(range.to)], queryFn: async () =>
-    unwrap(await supabase.from("expense_tax_view").select("expense_id, expense_date, vendor, category_name, total_amount, line_no").gte("expense_date", range.from.toISOString().slice(0, 10)).lte("expense_date", range.to.toISOString().slice(0, 10))) as unknown as ExpenseTaxRow[] });
+    unwrap(await supabase.from("expense_tax_view").select("expense_id, expense_date, vendor, category_name, total_amount, line_no").gte("expense_date", toInputDate(range.from)).lte("expense_date", toInputDate(range.to))) as unknown as ExpenseTaxRow[] });
 }
 
 /* ---- tax pack (income-tax side of expenses) ---- */
@@ -201,7 +201,7 @@ export function useExpenseSettings() {
 export function useMileageLogs(range?: DateRange) {
   return useQuery({ queryKey: ["mileage_logs", range ? iso(range.from) : "all", range ? iso(range.to) : ""], queryFn: async () => {
     let q = supabase.from("mileage_log_view").select("*").is("deleted_at", null).order("trip_date", { ascending: false }).order("created_at", { ascending: false });
-    if (range) q = q.gte("trip_date", range.from.toISOString().slice(0, 10)).lte("trip_date", range.to.toISOString().slice(0, 10));
+    if (range) q = q.gte("trip_date", toInputDate(range.from)).lte("trip_date", toInputDate(range.to));
     return unwrap(await q) as MileageLog[];
   }});
 }

@@ -67,7 +67,7 @@ export function DataPage() {
           if (!isValidDate(r.date) || !r.customer_name || !isValidMoney(r.subtotal) || (r.order_number && existing.has(r.order_number))) continue;
           await write.mutateAsync(async () => {
             const id = unwrap(await supabase.rpc("create_manual_order", { p_customer_name: r.customer_name, p_customer_phone: r.customer_phone || "", p_delivery_method: "delivery" })) as string;
-            unwrap(await supabase.from("orders").update({ source: "import", created_at: new Date(r.date).toISOString(), status: r.status || "completed", subtotal: parseMoney(r.subtotal), discount: parseMoney(r.discount || "0"), delivery_fee: parseMoney(r.delivery_fee || "0"), tax_amount: parseMoney(r.tax_amount || "0"), tax_manually_set: true, payment_method: r.payment_method || null, internal_notes: `[IMPORT${r.order_number ? " " + r.order_number : ""}] ${r.notes || ""}` }).eq("id", id).select("id"));
+            unwrap(await supabase.from("orders").update({ source: "import", created_at: new Date(/^\d{4}-\d{2}-\d{2}$/.test(r.date) ? `${r.date}T12:00:00` : r.date).toISOString(), status: r.status && r.status !== "completed" ? r.status : "confirmed", subtotal: parseMoney(r.subtotal), discount: parseMoney(r.discount || "0"), delivery_fee: parseMoney(r.delivery_fee || "0"), tax_amount: parseMoney(r.tax_amount || "0"), tax_manually_set: true, payment_method: r.payment_method || null, internal_notes: `[IMPORT${r.order_number ? " " + r.order_number : ""}] ${r.notes || ""}` }).eq("id", id).select("id"));
           }); n++;
         }
       }

@@ -1,7 +1,7 @@
 /** Deterministic insights: every sentence is derived from real numbers. */
 import { fmt, pct, change } from "./money";
 import type { Kpis, ProductRank } from "./metrics";
-import { differenceInCalendarDays } from "date-fns";
+import { differenceInCalendarDays, format, parseISO } from "date-fns";
 
 export interface Insight { tone: "positive" | "negative" | "warning" | "info"; text: string; href?: string }
 
@@ -40,9 +40,9 @@ export function buildInsights(args: {
   if (args.pendingWhatsapp > 0) out.push({ tone: "warning", text: `${args.pendingWhatsapp} pending order${args.pendingWhatsapp === 1 ? " has" : "s have"} not been confirmed.`, href: "#/orders?status=pending_whatsapp_confirmation" });
   if (args.ingredientCostChange != null && args.ingredientCostChange > 0.05) out.push({ tone: "warning", text: `Ingredient costs increased ${pct(args.ingredientCostChange, 0)} this ${args.periodLabel}.`, href: "#/expenses" });
   if (args.taxDueDate) {
-    const days = differenceInCalendarDays(new Date(args.taxDueDate), new Date());
-    if (days >= 0 && days <= 21) out.push({ tone: days <= 7 ? "negative" : "warning", text: `Estimated sales-tax return is due in ${days} day${days === 1 ? "" : "s"} (${args.taxDueDate}).`, href: "#/tax" });
-    else if (days < 0) out.push({ tone: "negative", text: `The sales-tax due date (${args.taxDueDate}) has passed — update it in Tax settings after filing.`, href: "#/tax" });
+    const days = differenceInCalendarDays(parseISO(args.taxDueDate), new Date());
+    if (days >= 0 && days <= 21) out.push({ tone: days <= 7 ? "negative" : "warning", text: `Estimated sales-tax return is due in ${days} day${days === 1 ? "" : "s"} (${format(parseISO(args.taxDueDate), "MMM d")}).`, href: "#/tax" });
+    else if (days < 0) out.push({ tone: "negative", text: `The sales-tax due date (${format(parseISO(args.taxDueDate), "MMM d")}) has passed — update it in Tax settings after filing.`, href: "#/tax" });
   }
   if (c.grossMargin != null && c.grossMargin < args.lowMarginPct && c.netSales > 0) out.push({ tone: "warning", text: `Overall gross margin is ${pct(c.grossMargin)}, below your ${pct(args.lowMarginPct, 0)} warning level.` });
   return out;

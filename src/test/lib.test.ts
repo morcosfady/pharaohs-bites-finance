@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { rangeFor, previousRange, inRange, bucketKey } from "../lib/dates";
+import { rangeFor, previousRange, inRange, bucketKey, toInputDate } from "../lib/dates";
 import { toCsv, parseCsv, isValidDate, isValidMoney, parseMoney } from "../lib/csv";
 import { buildCustomerOrderMessage, waLink, mapsLink, fillTemplate, digitsOnly } from "../lib/whatsapp";
 import { buildInsights } from "../lib/insights";
@@ -78,9 +78,9 @@ describe("insights", () => {
   it("produces deterministic sentences from the numbers", () => {
     const cur = computeKpis({ orders: FIN, expenses: EXPENSES, payments: PAYMENTS, refunds: REFUNDS, includeLabor: false });
     const prev = computeKpis({ orders: FIN.slice(0, 2), expenses: [], payments: [], refunds: [], includeLabor: false });
-    const out = buildInsights({ current: cur, previous: prev, products: rankProducts(SALES, false), prevProducts: [], pendingWhatsapp: 1, unpaidCount: 2, lowMarginPct: 0.3, taxDueDate: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10), periodLabel: "month" });
+    const out = buildInsights({ current: cur, previous: prev, products: rankProducts(SALES, false), prevProducts: [], pendingWhatsapp: 1, unpaidCount: 2, lowMarginPct: 0.3, taxDueDate: toInputDate(new Date(Date.now() + 5 * 86400000)), periodLabel: "month" });
     const text = out.map((i) => i.text).join("\n");
-    expect(text).toContain("best seller by units"); expect(text).toContain("1 pending order has not been confirmed"); expect(text).toContain("2 orders remain unpaid"); expect(text).toMatch(/due in [45] days/);
+    expect(text).toContain("best seller by units"); expect(text).toContain("1 pending order has not been confirmed"); expect(text).toContain("2 orders remain unpaid"); expect(text).toMatch(/due in 5 days/);
     expect(out.every((i) => !/NaN|undefined/.test(i.text))).toBe(true);
   });
 });
@@ -207,5 +207,13 @@ describe("delivery profit", () => {
   });
   it("copes with no deliveries", () => {
     expect(summarizeDeliveries([])).toMatchObject({ orders: 0, paidCents: 0, profitCents: 0, margin: null, avgProfitCents: 0 });
+  });
+});
+
+describe("local calendar dates", () => {
+  it("a month range ends on the last day of that month, not the next day", () => {
+    const r = rangeFor("last_month", new Date(2026, 11, 15, 20, 0));
+    expect(toInputDate(r.from)).toBe("2026-11-01");
+    expect(toInputDate(r.to)).toBe("2026-11-30");
   });
 });

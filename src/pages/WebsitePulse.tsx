@@ -229,7 +229,7 @@ export function WebsitePulsePage() {
               <label className="flex items-center gap-2 text-xs text-charcoal/70"><input type="checkbox" checked={showTech} onChange={(e) => setShowTech(e.target.checked)} /> also show small technical glitches</label>
             </div>
             <p className="mb-3 text-xs text-charcoal/60">When a customer sees an error on the website, it shows up here in plain words, newest first. If someone tells you “it didn't work”, look for their first name or the last 4 digits of their phone.</p>
-            {problems.length === 0 ? <p className="rounded-lg bg-emerald-50 px-3 py-3 text-sm text-emerald-800">Nothing went wrong in this period. 🎉</p> : (
+            {problems.length === 0 ? <p className="rounded-lg bg-emerald-50 px-3 py-3 text-sm text-emerald-800">Nothing went wrong in this period.</p> : (
               <ul className="grid gap-2">
                 {problems.slice(0, 40).map((p) => (
                   <li key={p.id} className={`rounded-xl border-l-4 px-4 py-3 text-sm ${p.level === "attention" ? "border-negative bg-red-50" : p.level === "heads_up" ? "border-warning bg-amber-50" : "border-ivory-300 bg-ivory-50"}`}>

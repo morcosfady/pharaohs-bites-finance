@@ -6,6 +6,7 @@ import { PageHeader, Badge, Section, Skeleton, ErrorBox, Modal, Field, ConfirmDi
 import { ORDER_STATUSES, PICKABLE_ORDER_STATUSES, PAYMENT_STATUSES, PAYMENT_METHODS, DELIVERY_PROVIDERS, DELIVERY_STATUSES, CUSTOMER_STATUSES, cls, label } from "../lib/status";
 import { fmt, toCents, fromCents, pct } from "../lib/money";
 import { fmtDateTime } from "../lib/dates";
+import { format } from "date-fns";
 import { deliverySlot, plainNote } from "../lib/slot";
 import { waLink, mapsLink, fillTemplate } from "../lib/whatsapp";
 import { supabase, unwrap } from "../lib/supabase";
@@ -261,7 +262,7 @@ function DeliveryPanel({ orderId, record, fee, locked, onSave, mileageCost, deli
 export function PaymentModal({ open, onClose, orderId, balance, defaultMethod, onSave }: { open: boolean; onClose: () => void; orderId: string; balance: number; defaultMethod: PaymentMethod | null; onSave: (fn: () => Promise<unknown>, msg?: string) => Promise<void> }) {
   const [amount, setAmount] = useState(fromCents(Math.max(balance, 0)));
   const [method, setMethod] = useState<PaymentMethod>(defaultMethod ?? "zelle");
-  const [ref, setRef] = useState(""); const [notes, setNotes] = useState(""); const [date, setDate] = useState(new Date().toISOString().slice(0, 16));
+  const [ref, setRef] = useState(""); const [notes, setNotes] = useState(""); const [date, setDate] = useState(() => format(new Date(), "yyyy-MM-dd'T'HH:mm"));
   useEffect(() => { if (open) { setAmount(fromCents(Math.max(balance, 0))); setMethod(defaultMethod ?? "zelle"); } }, [open, balance, defaultMethod]);
   return (
     <Modal open={open} onClose={onClose} title="Record payment">

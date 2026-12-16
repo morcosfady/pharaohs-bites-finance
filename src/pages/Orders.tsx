@@ -1,7 +1,7 @@
 import { deliverySlot } from "../lib/slot";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { Plus, Bike } from "lucide-react";
 import { DataTable, type Column } from "../components/DataTable";
 import { PageHeader, Badge, Skeleton, ErrorBox, Modal, Field, useToast, EmptyState, EditButton } from "../components/ui";
 import { DateRangeBar, useDateRange } from "../components/DateRangeBar";
@@ -148,7 +148,7 @@ function TipsCard({ orders }: { orders: Order[] }) {
   return (
     <div className="card mb-3 px-4 py-3 text-sm">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-        <span className="font-medium text-teal-900">🛵 Tips for drivers</span>
+        <span className="inline-flex items-center gap-2 font-medium text-teal-900"><Bike size={16} className="text-gold" />Tips for drivers</span>
         <span>This week <b>{fmt(sum(inW.map((o) => o.tip_cents)))}</b> <span className="text-charcoal/50">({inW.length})</span></span>
         <span>This month <b>{fmt(sum(inM.map((o) => o.tip_cents)))}</b> <span className="text-charcoal/50">({inM.length})</span></span>
         <span className={unpaid.length ? "text-amber-800" : "text-positive"}>Not yet paid out <b>{fmt(sum(unpaid.map((o) => o.tip_cents)))}</b> <span className="text-charcoal/50">({unpaid.length})</span></span>

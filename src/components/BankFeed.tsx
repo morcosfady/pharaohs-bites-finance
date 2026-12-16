@@ -71,7 +71,7 @@ export function BankFeed() {
 
   return (
     <Section
-      title="🏦 Bank feed"
+      icon={Landmark} tone="blue" title="Bank feed"
       className="mb-5"
       right={connected.length > 0 ? (
         <div className="flex gap-2">

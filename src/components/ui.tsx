@@ -1,5 +1,9 @@
 import { useEffect, useState, type ReactNode, createContext, useContext, useCallback } from "react";
 import { X, Info, TrendingUp, TrendingDown, Minus, CheckCircle2, AlertTriangle, XCircle, Inbox, Pencil } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { IconChip, type Tone } from "./icons";
+import { navFor } from "./navItems";
+import { autoIcon } from "./autoIcon";
 import { fmt, pct, change } from "../lib/money";
 
 /* ---------- Toasts ---------- */
@@ -153,22 +157,30 @@ export function Field({ label, children, hint, className = "" }: { label: string
   return <label className={`field block ${className}`}><span className="label">{label}</span>{children}{hint && <span className="mt-1 block text-xs text-charcoal/50">{hint}</span>}</label>;
 }
 
-export function PageHeader({ title, crumbs, actions }: { title: string; crumbs?: string[]; actions?: ReactNode }) {
+export function PageHeader({ title, crumbs, actions, icon, tone }: { title: string; crumbs?: string[]; actions?: ReactNode; icon?: LucideIcon; tone?: Tone }) {
+  // the page's own menu icon, unless the page passes one (HashRouter: the route is in the hash)
+  const nav = typeof window !== "undefined" ? navFor(window.location.hash) : undefined;
+  const I = icon ?? nav?.icon, t = tone ?? nav?.tone ?? "teal";
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        {crumbs && <nav aria-label="Breadcrumb" className="mb-1 text-xs text-charcoal/50">{crumbs.join(" / ")}</nav>}
-        <h1 className="font-display text-2xl font-semibold text-teal-900 md:text-3xl">{title}</h1>
+      <div className="flex min-w-0 items-center gap-3">
+        {I && <IconChip icon={I} tone={t} size="lg" />}
+        <div className="min-w-0">
+          {crumbs && <nav aria-label="Breadcrumb" className="mb-0.5 text-xs text-charcoal/50">{crumbs.join(" / ")}</nav>}
+          <h1 className="font-display text-2xl font-semibold leading-tight text-teal-900 md:text-3xl">{title}</h1>
+        </div>
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }
 
-export function Section({ title, children, right, className = "" }: { title: string; children: ReactNode; right?: ReactNode; className?: string }) {
+export function Section({ title, children, right, className = "", icon, tone }: { title: string; children: ReactNode; right?: ReactNode; className?: string; icon?: LucideIcon; tone?: Tone }) {
+  const auto = icon ? null : autoIcon(title);
+  const I = icon ?? auto?.icon, t = tone ?? auto?.tone ?? "teal";
   return (
     <section className={`card ${className}`}>
-      <div className="card-head"><h2 className="card-title">{title}</h2>{right}</div>
+      <div className="card-head"><h2 className="card-title flex items-center gap-2.5">{I && <IconChip icon={I} tone={t} size="sm" />}<span className="min-w-0">{title}</span></h2>{right}</div>
       <div className="px-5 pb-5">{children}</div>
     </section>
   );

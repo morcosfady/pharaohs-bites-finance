@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Section } from "./ui";
+import { CalendarClock } from "lucide-react";
 import { useOrders } from "../hooks/queries";
 import { deliverySlot } from "../lib/slot";
 import { fmt, toCents } from "../lib/money";
@@ -21,9 +22,9 @@ export function UpcomingDeliveries() {
   }, [orders.data]);
 
   return (
-    <Section title="🗓️ Upcoming deliveries" right={<Link to="/orders" className="text-xs text-teal-700 hover:underline">All orders</Link>}>
+    <Section icon={CalendarClock} tone="blue" title="Upcoming deliveries" right={<Link to="/orders" className="text-xs text-teal-700 hover:underline">All orders</Link>}>
       {orders.isLoading ? <p className="text-sm text-charcoal/50">Loading…</p> : rows.length === 0 ? (
-        <p className="text-sm text-charcoal/60">Nothing to deliver yet. Paid orders appear here, soonest first. 🎉</p>
+        <p className="text-sm text-charcoal/60">Nothing to deliver yet. Paid orders appear here, soonest first.</p>
       ) : (
         <ul className="divide-y divide-ivory-200">
           {rows.map((o) => {
