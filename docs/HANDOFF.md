@@ -602,3 +602,7 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Checked, not a bug: expense_tax_view leaves out auto "Kitchen" order_cost entries on purpose.
 - Icons: new `src/components/icons.tsx` (IconChip + tones), `navItems.ts` (one list for sidebar, phone bar, page headers), `autoIcon.ts` (section icon from title). Sidebar colored chips, phone bar active pill with order badge, every PageHeader and Section has an icon. Home, Salary, Sales, Sales Trends emojis replaced with line icons (food group emojis in menuViz kept).
 - Tests 218 passing (new local-date test). CI deployed.
+
+## Telegram: rice pudding toppings in Arabic (2026-12-16)
+- `_shared/notify.ts`: `arOptions()` turns "Toppings: Mixed nuts + Cinnamon" into "مكسرات + قرفة"; the Arabic line now reads e.g. "رز باللبن (مكسرات + قرفة)". Only when every topping is known.
+- NOT deployed yet: create-order (which sends the Telegram alert) needs the owner approval for the deploy, same as the Sat Dec 19 pickup change (8782b30). One deploy covers both.
