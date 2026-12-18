@@ -606,3 +606,7 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 ## Telegram: rice pudding toppings in Arabic (2026-12-16)
 - `_shared/notify.ts`: `arOptions()` turns "Toppings: Mixed nuts + Cinnamon" into "مكسرات + قرفة"; the Arabic line now reads e.g. "رز باللبن (مكسرات + قرفة)". Only when every topping is known.
 - NOT deployed yet: create-order (which sends the Telegram alert) needs the owner approval for the deploy, same as the Sat Dec 19 pickup change (8782b30). One deploy covers both.
+
+## Edge functions deployed (2026-12-18)
+- Owner approved. create-order v120 + delivery-quote v47 now run repo commit 0535118 (stub importing the pinned jsDelivr copy; bundled at deploy, verify_jwt false). Live now: Sat Dec 19 pickup, pickup tips, rice pudding toppings in Arabic, Arabic names from Dec 10. Rollback copy of v119 saved earlier in the session scratch.
+- To deploy later changes the same way: push to main, then deploy a stub that imports `https://cdn.jsdelivr.net/gh/morcosfady/pharaohs-bites-finance@<full sha>/supabase/functions/<fn>/index.ts`.
