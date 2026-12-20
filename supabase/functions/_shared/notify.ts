@@ -154,6 +154,58 @@ export function arOptions(opts: string): string {
 }
 const arLine = (slug: string, opts: string) => { const o = arOptions(opts); return `${AR_NAMES[slug]}${o ? ` (${o})` : ""}`; };
 
+// The business inbox gets a copy of every customer receipt (owner, Dec 19). RECEIPT_CC overrides it; "none" turns it off.
+const RECEIPT_COPY_TO = "pharaohsbites.dallas@gmail.com";
+const clean = (e: string) => (e ?? "").replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\s]/g, "");
+
+async function relay(to: string, subject: string, html: string): Promise<string> {
+  const rUrl = Deno.env.get("RECEIPT_URL"), rToken = Deno.env.get("RECEIPT_TOKEN");
+  if (!rUrl || !rToken) return "receipt relay not configured";
+  const rr = await fetch(rUrl, { method: "POST", body: JSON.stringify({ token: rToken, kind: "receipt", to, subject, html }), signal: AbortSignal.timeout(20000) })
+    .catch((e) => { console.error("receipt failed", String(e)); return null; });
+  if (!rr) return "receipt: network error";
+  // the relay answers {"ok":true}; anything else is logged so a failed receipt shows up in the function logs
+  const t = await rr.text().catch(() => "");
+  if (!rr.ok || !/"ok"\s*:\s*true/.test(t)) { console.error("receipt not sent", rr.status, t.slice(0, 200)); return "receipt: " + t.slice(0, 120); }
+  return "";
+}
+
+/** Customer receipt, plus the same receipt as a copy to the business inbox. Returns "" when all went out. */
+export async function sendReceipt(orderNumber: string, info: OrderInfo, lines: Array<{ qty: number; name: string; options: string; slug: string }>, subtotal: number, total: number, m?: OrderMoney): Promise<string> {
+  const to = clean(info.email); // strip invisible marks (e.g. U+200F from an Arabic keyboard) so the address is deliverable
+  const html = receiptHtml(orderNumber, { ...info, email: to }, lines, subtotal, total, m);
+  const out: string[] = [];
+  if (to && !to.toLowerCase().endsWith("@example.com")) {
+    const r = await relay(to, `Your Pharaoh's Bites order ${orderNumber}`, html);
+    if (r) out.push(r);
+  }
+  const cc = clean(Deno.env.get("RECEIPT_CC") ?? RECEIPT_COPY_TO);
+  if (cc && cc !== "none" && cc.toLowerCase() !== to.toLowerCase()) {
+    const r = await relay(cc, `Copy: Pharaoh's Bites order ${orderNumber} (receipt sent to ${to || "no email"})`, html);
+    if (r) out.push("copy " + r);
+  }
+  return out.join("; ");
+}
+
+/** Sends the receipt again for a saved order (customer + business copy), rebuilt from the database. */
+export async function resendReceipt(supabase: ReturnType<typeof createClient>, orderNumber: string): Promise<string> {
+  const { data: o } = await supabase.from("orders").select("id, customer_name, customer_phone, customer_email, address_street, address_apt, address_city, address_state, address_zip, delivery_method, delivery_instructions, requested_at, delivery_fee, delivery_miles, discount, promo_code").eq("order_number", orderNumber).maybeSingle();
+  if (!o) return "order not found";
+  const { data: its } = await supabase.from("order_items").select("quantity, options, product_name, products(slug)").eq("order_id", o.id);
+  const { data: fin } = await supabase.from("order_financials").select("total, net_product_sales, discount, delivery_fee, tax_cents, tax_rate_applied, tip_cents, tip_percent").eq("order_number", orderNumber).maybeSingle();
+  const pickup = o.delivery_method === "pickup";
+  // deno-lint-ignore no-explicit-any
+  const items: Array<{ slug: string; quantity: number; options: string; name: string }> = (its ?? []).map((i: any) => ({ slug: i.products?.slug ?? "", quantity: Number(i.quantity), options: i.options ?? "", name: i.product_name as string }));
+  const info: OrderInfo = { pickup, name: o.customer_name ?? "", phone: o.customer_phone ?? "", email: o.customer_email ?? "",
+    address: [o.address_street, o.address_apt, `${o.address_city ?? ""}, ${o.address_state ?? ""} ${o.address_zip ?? ""}`].filter(Boolean).join(", "),
+    instructions: o.delivery_instructions ?? "", requestedAt: o.requested_at, items: items.map(({ slug, quantity, options }) => ({ slug, quantity, options })),
+    deliveryFee: Number(o.delivery_fee ?? 0), miles: Number(o.delivery_miles ?? 0), ...(Number(o.discount) ? { discount: Number(o.discount), promo: o.promo_code ?? "" } : {}) };
+  const total = Number(fin?.total ?? 0), subtotal = Number(fin?.net_product_sales ?? 0);
+  const m: OrderMoney = { subtotal, discount: Number(fin?.discount ?? 0), deliveryFee: Number(fin?.delivery_fee ?? info.deliveryFee), taxCents: Number(fin?.tax_cents ?? 0), taxRate: Number(fin?.tax_rate_applied ?? 0), tipCents: Number(fin?.tip_cents ?? 0), tipPercent: fin?.tip_percent ?? null, total };
+  const lines = items.map((i) => ({ qty: i.quantity, name: i.name, options: i.options, slug: i.slug }));
+  return (await sendReceipt(orderNumber, info, lines, subtotal, total, m)) || "ok";
+}
+
 export async function notifyAll(supabase: ReturnType<typeof createClient>, orderNumber: string, info: OrderInfo) {
   try {
     const { data: prods } = await supabase.from("products").select("slug, name, selling_price").in("slug", info.items.map((i) => i.slug));
@@ -257,19 +309,8 @@ export async function notifyAll(supabase: ReturnType<typeof createClient>, order
       }
     }
 
-    const rUrl = Deno.env.get("RECEIPT_URL"), rToken = Deno.env.get("RECEIPT_TOKEN");
-    // strip invisible marks (e.g. U+200F from an Arabic keyboard) so the address is deliverable
-    const to = (info.email ?? "").replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\s]/g, "");
-    if (rUrl && rToken && to && !to.toLowerCase().endsWith("@example.com")) {
-      const rr = await fetch(rUrl, {
-        method: "POST",
-        body: JSON.stringify({ token: rToken, kind: "receipt", to, subject: `Your Pharaoh's Bites order ${orderNumber}`, html: receiptHtml(orderNumber, info, lines, subtotal, total, m) }),
-        signal: AbortSignal.timeout(20000),
-      }).catch((e) => { console.error("receipt failed", String(e)); return null; });
-      // the relay answers {"ok":true}; anything else is logged so a failed receipt shows up in the function logs
-      if (rr) { const t = await rr.text().catch(() => ""); if (!rr.ok || !/"ok"\s*:\s*true/.test(t)) { console.error("receipt not sent", rr.status, t.slice(0, 200)); status.push("receipt: " + t.slice(0, 120)); } }
-      else status.push("receipt: network error");
-    }
+    const rs = await sendReceipt(orderNumber, info, lines, subtotal, total, m);
+    if (rs) status.push(rs);
     return status.length ? status.join("; ") : "ok";
   } catch (e) { console.error("notify failed", String(e)); return "notify failed: " + String(e); }
 }
