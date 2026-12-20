@@ -258,12 +258,17 @@ export async function notifyAll(supabase: ReturnType<typeof createClient>, order
     }
 
     const rUrl = Deno.env.get("RECEIPT_URL"), rToken = Deno.env.get("RECEIPT_TOKEN");
-    if (rUrl && rToken && info.email && !info.email.toLowerCase().endsWith("@example.com")) {
-      await fetch(rUrl, {
+    // strip invisible marks (e.g. U+200F from an Arabic keyboard) so the address is deliverable
+    const to = (info.email ?? "").replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\s]/g, "");
+    if (rUrl && rToken && to && !to.toLowerCase().endsWith("@example.com")) {
+      const rr = await fetch(rUrl, {
         method: "POST",
-        body: JSON.stringify({ token: rToken, kind: "receipt", to: info.email, subject: `Your Pharaoh's Bites order ${orderNumber}`, html: receiptHtml(orderNumber, info, lines, subtotal, total, m) }),
+        body: JSON.stringify({ token: rToken, kind: "receipt", to, subject: `Your Pharaoh's Bites order ${orderNumber}`, html: receiptHtml(orderNumber, info, lines, subtotal, total, m) }),
         signal: AbortSignal.timeout(20000),
-      }).catch((e) => console.error("receipt failed", String(e)));
+      }).catch((e) => { console.error("receipt failed", String(e)); return null; });
+      // the relay answers {"ok":true}; anything else is logged so a failed receipt shows up in the function logs
+      if (rr) { const t = await rr.text().catch(() => ""); if (!rr.ok || !/"ok"\s*:\s*true/.test(t)) { console.error("receipt not sent", rr.status, t.slice(0, 200)); status.push("receipt: " + t.slice(0, 120)); } }
+      else status.push("receipt: network error");
     }
     return status.length ? status.join("; ") : "ok";
   } catch (e) { console.error("notify failed", String(e)); return "notify failed: " + String(e); }

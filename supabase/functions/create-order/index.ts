@@ -91,7 +91,9 @@ function str(v: unknown, max: number, required = false): string | null {
   if (v == null) return required ? null : "";
   if (typeof v !== "string") return null;
   // strip control chars, collapse whitespace, cap length
-  const s = v.replace(/[\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  // invisible direction / zero-width marks that phone keyboards add (an Arabic keyboard put U+200F in front of an
+  // email on Dec 19, so the receipt could not be delivered) are removed too
+  const s = v.replace(/[\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "").replace(/[\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
   if (required && !s) return null;
   return s;
 }
