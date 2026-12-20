@@ -618,3 +618,5 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Data: the saved email on PB-2026-00175 cleaned (1 order; customers table had none).
 - zz-deploy-test was reused for the relay check, now a dead stub (410, verify_jwt true); can be deleted in the Supabase dashboard.
 - Open: the customer of 00175 still has no receipt; resend only with owner OK.
+- Dec 19 (later): owner asked for a copy of every receipt. `_shared/notify.ts`: new `sendReceipt()` sends the customer receipt, then the same receipt to the business inbox (default pharaohsbites.dallas@gmail.com; env `RECEIPT_CC` overrides, "none" turns it off) with subject "Copy: Pharaoh's Bites order <no> (receipt sent to <email>)". It is a second email, not a real CC (the Apps Script relay has no cc field). New `resendReceipt(supabase, orderNumber)` rebuilds a receipt from the database. Deployed from commit 245478c: create-order v122, stripe-webhook v76, create-checkout v84 (smoke OK).
+- Receipt for PB-2026-00175 resent to the customer + copy to the business inbox (owner asked): relay answered ok. zz-deploy-test used for that, then turned back into a dead stub (410, verify_jwt true).
