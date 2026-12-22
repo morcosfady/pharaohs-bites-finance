@@ -221,7 +221,8 @@ export async function notifyAll(supabase: ReturnType<typeof createClient>, order
     const { data: pRow } = await supabase.from("orders").select("promo_code").eq("order_number", orderNumber).maybeSingle();
     const promoUsed = String(pRow?.promo_code ?? "").trim(); // the promo code kept on the saved order (blank = none)
     const taxLine = `Sales tax${m.taxRate > 0 ? ` (${pctLabel(m.taxRate)})` : ""}`;
-    const tipLine = m.tipCents > 0 ? `${info.pickup ? "Tip" : "Driver tip"}: $${(m.tipCents / 100).toFixed(2)}${m.tipPercent ? ` (${m.tipPercent}%)` : ""}` : "";
+    // Owner rule (2026-12-22): the alert always shows the tip, even when it is zero.
+    const tipLine = `${info.pickup ? "Tip" : "Driver tip"}: $${(m.tipCents / 100).toFixed(2)}${m.tipCents > 0 ? (m.tipPercent ? ` (${m.tipPercent}%)` : "") : " (no tip)"}`;
     const lines = info.items.map((i) => ({ qty: i.quantity, name: names.get(i.slug) ?? i.slug, options: i.options, slug: i.slug }));
 
     const topic = Deno.env.get("NTFY_TOPIC");
@@ -255,7 +256,7 @@ export async function notifyAll(supabase: ReturnType<typeof createClient>, order
         ...(info.discount ? [`🏷️ Promo ${info.promo ?? ""}: -${usd(info.discount)}`] : []),
         info.pickup ? "🛍️ Pickup: free" : `🚗 Delivery (${info.miles} mi): ${usd(m.deliveryFee)}`,
         `🧾 ${taxLine}: ${usd(m.taxCents / 100)}`,
-        ...(tipLine ? [`🛵 ${tipLine}`] : []),
+        `💵 ${tipLine}`,
         `✅ TOTAL: ${usd(total)}`,
       ].join("\n");
       // Telegram (primary): no shared-IP limits.
@@ -282,7 +283,7 @@ export async function notifyAll(supabase: ReturnType<typeof createClient>, order
           ...(info.discount ? [`🏷️ Promo ${esc(info.promo ?? "")}: -${usd(info.discount)}`] : []),
           info.pickup ? "🛍️ Pickup: free" : `🚗 Delivery (${info.miles} mi): ${usd(m.deliveryFee)}`,
           `🧾 ${esc(taxLine)}: ${usd(m.taxCents / 100)}`,
-          ...(tipLine ? [`🛵 <b>${esc(tipLine)}</b>`] : []),
+          `💵 <b>${esc(tipLine)}</b>`,
           `✅ <b>TOTAL: ${usd(total)}</b>`,
           bar,
           `📦 <b>Total items: ${info.items.reduce((n, i) => n + i.quantity, 0)}</b>`,
