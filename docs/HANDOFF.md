@@ -631,3 +631,9 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Those orders carry a placeholder time of 12:00 PM and the note "Delivery/Pickup window: Time arranged on Instagram"; the real time is the one agreed in the DM. Not yet seen on a real order.
 - To retire: remove the days from `CODE_DAYS` (and `DM_ONLY_DAYS` / `SPECIAL_DAYS` in the website main.js).
 - Update (same day): Sat Dec 26 + Sun Dec 27 added as code days. create-order v125 (commit 14be384): `CODE_DAYS` has 24-27; a code day now needs the code even if it is not closed in the Kitchen Calendar ("This day needs the promo code from our Instagram DM."); `WEEKEND_PICKUP_DAYS` adds 26 + 27 so arranged pickups pass. Smoke OK.
+
+## Sales = everything customers paid (2026-12-22)
+- Owner rule: "Sales" on Home (hero + tile + its chart) and on the Sales tab (weekly/monthly/yearly chart, best week, YTD, weekdays) now count the full order total: dishes after discounts + delivery fee + sales tax + tips, minus refunds in full.
+- Code: `metrics.ts` new KPI `totalCollected` (+ formula text); `Dashboard.tsx` uses it for Sales and the trend chart; `salesTrend.ts` `orderSales` = order `total`, new `refundSales` = full refund amount; `SalesTrends.tsx` texts updated. Profit, margins, AOV, tax-to-set-aside and food-sales KPIs are unchanged (still on netSales).
+- Tests: 220 passing (new tests for totalCollected and order-total buckets). Deployed by GitHub Actions.
+- Example: week of Dec 21 was $242 food only, now about $322 (incl. Ahmed's $60 delivery + tax).
