@@ -624,3 +624,9 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 ## Telegram alert: tip always shown (2026-12-22)
 - Owner rule: every Telegram/ntfy order alert shows the tip line, even when zero. `_shared/notify.ts` `tipLine` is now always built: "Tip: $0.00 (no tip)" (pickup) or "Driver tip: $0.00 (no tip)" (delivery); with a tip it shows the amount and percent. Icon changed from 🛵 to 💵. Email receipt unchanged (still hides a $0 tip).
 - LIVE: deployed from commit 9921314 (stub importing the pinned jsDelivr copy, verify_jwt false): create-order v123, stripe-webhook v77, create-checkout v85. Not yet seen on a real order.
+
+## Dec 24/25 open with an Instagram code (2026-12-22)
+- Owner closed Dec 23, 24, 25 in the Kitchen Calendar. New rule: Dec 24 + 25 can still be ordered online with the code we send in Instagram DMs (MERRYCHRISTMAS; case, spaces, symbols ignored).
+- create-order: `CODE_DAYS` map; a closed day is accepted only when `body.day_code` matches that day's code. Other closed days unchanged. Deployed create-order v124 from commit 2c593cc (smoke: boots, answers 400 to an empty body). stripe-webhook / create-checkout unchanged (no _shared change).
+- Those orders carry a placeholder time of 12:00 PM and the note "Delivery/Pickup window: Time arranged on Instagram"; the real time is the one agreed in the DM. Not yet seen on a real order.
+- To retire: remove the days from `CODE_DAYS` (and `DM_ONLY_DAYS` / `SPECIAL_DAYS` in the website main.js).
