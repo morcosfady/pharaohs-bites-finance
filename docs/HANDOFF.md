@@ -637,3 +637,4 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Code: `metrics.ts` new KPI `totalCollected` (+ formula text); `Dashboard.tsx` uses it for Sales and the trend chart; `salesTrend.ts` `orderSales` = order `total`, new `refundSales` = full refund amount; `SalesTrends.tsx` texts updated. Profit, margins, AOV, tax-to-set-aside and food-sales KPIs are unchanged (still on netSales).
 - Tests: 220 passing (new tests for totalCollected and order-total buckets). Deployed by GitHub Actions.
 - Example: week of Dec 21 was $242 food only, now about $322 (incl. Ahmed's $60 delivery + tax).
+- Update: Dec 23 added to CODE_DAYS; create-order v126 (commit b1d54ee). Smoke OK.
