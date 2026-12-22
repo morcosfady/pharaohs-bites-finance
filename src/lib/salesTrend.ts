@@ -1,7 +1,7 @@
 /* Sales tab: sales by week / month / year.
-   "Sales" means the same thing as on Home: food sales of revenue-status orders
-   (gross_product_revenue - discount), minus refunds (amount - tax_portion) on the day
-   they were refunded. Delivery fees, sales tax and tips are NOT in it.
+   Owner rule (2026-12-22): "Sales" on this tab is everything the customer paid, the order total
+   (dishes - discount + delivery fee + sales tax + tip), minus refunds (full amount) on the day
+   they were refunded. Home's food-sales KPIs are unchanged.
    Buckets are in the browser's local time (Dallas for the owner), weeks start Monday,
    the same as the "This week" preset. Empty periods are filled with zeros. */
 import { startOfWeek, startOfMonth, startOfYear, addWeeks, addMonths, addYears, format, getDay } from "date-fns";
@@ -27,9 +27,11 @@ function next(d: Date, p: Period, n = 1): Date {
 function keyOf(d: Date, p: Period): string { return format(periodStart(d, p), "yyyy-MM-dd"); }
 function labelOf(d: Date, p: Period): string { return p === "week" ? format(d, "MMM d") : p === "month" ? format(d, "MMM yy") : format(d, "yyyy"); }
 
-export function orderSales(o: Pick<OrderFinancial, "gross_product_revenue" | "discount">): number {
-  return toCents(o.gross_product_revenue) - toCents(o.discount);
+export function orderSales(o: Pick<OrderFinancial, "total">): number {
+  return toCents(o.total);
 }
+/** A refund comes off the Sales tab in full (tax included), matching orderSales. */
+export function refundSales(r: Pick<Refund, "amount">): number { return toCents(r.amount); }
 export function isRevenue(o: Pick<OrderFinancial, "status" | "deleted_at">): boolean {
   return !o.deleted_at && REVENUE_STATUSES.includes(o.status);
 }
@@ -66,7 +68,7 @@ export function buildBuckets(orders: OrderFinancial[], refunds: Refund[], p: Per
   for (const r of refunds) {
     if (r.voided_at) continue;
     const b = byKey.get(keyOf(new Date(r.refunded_at), p));
-    if (b) b.sales -= toCents(r.amount) - toCents(r.tax_portion);
+    if (b) b.sales -= refundSales(r);
   }
   for (const b of out) b.aov = b.orders ? Math.round(b.sales / b.orders) : 0;
   return out;
@@ -83,7 +85,7 @@ export function defaultCount(orders: OrderFinancial[], p: Period, now: Date): nu
 export function monthsOfYear(orders: OrderFinancial[], refunds: Refund[], year: number): number[] {
   const m = new Array(12).fill(0);
   for (const o of orders) { const d = new Date(o.created_at); if (isRevenue(o) && d.getFullYear() === year) m[d.getMonth()] += orderSales(o); }
-  for (const r of refunds) { const d = new Date(r.refunded_at); if (!r.voided_at && d.getFullYear() === year) m[d.getMonth()] -= toCents(r.amount) - toCents(r.tax_portion); }
+  for (const r of refunds) { const d = new Date(r.refunded_at); if (!r.voided_at && d.getFullYear() === year) m[d.getMonth()] -= refundSales(r); }
   return m;
 }
 

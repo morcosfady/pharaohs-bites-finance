@@ -3,7 +3,7 @@ import { buildBuckets, monthsOfYear, byWeekday } from "./salesTrend";
 import type { OrderFinancial, Refund } from "./types";
 
 const o = (created: string, sales: number, extra: Partial<OrderFinancial> = {}) => ({
-  id: created, created_at: created, status: "confirmed", deleted_at: null, gross_product_revenue: sales, discount: 0,
+  id: created, created_at: created, status: "confirmed", deleted_at: null, gross_product_revenue: sales, discount: 0, total: sales,
   delivery_method: "delivery", customer_id: "c1", customer_phone: "", customer_name: "A", ...extra,
 }) as unknown as OrderFinancial;
 
@@ -19,17 +19,21 @@ describe("salesTrend", () => {
     const b = buildBuckets([o(new Date(2026, 11, 6, 22).toISOString(), 10)], [], "week", now, 2);
     expect(b[0].sales).toBe(1000);
   });
-  it("skips cancelled and deleted orders, subtracts refunds without tax", () => {
+  it("skips cancelled and deleted orders, subtracts the full refund", () => {
     const orders = [o(new Date(2026, 10, 3).toISOString(), 50), o(new Date(2026, 10, 4).toISOString(), 99, { status: "cancelled" } as Partial<OrderFinancial>), o(new Date(2026, 10, 5).toISOString(), 99, { deleted_at: "x" } as Partial<OrderFinancial>)];
     const refunds = [{ refunded_at: new Date(2026, 10, 9).toISOString(), amount: 10.83, tax_portion: 0.83, voided_at: null } as unknown as Refund];
     const b = buildBuckets(orders, refunds, "month", now, 2);
-    expect(b[0].sales).toBe(4000);
+    expect(b[0].sales).toBe(5000 - 1083);
     expect(b[0].orders).toBe(1);
   });
   it("counts new vs returning customers", () => {
     const orders = [o(new Date(2026, 9, 3).toISOString(), 10), o(new Date(2026, 10, 3).toISOString(), 10), o(new Date(2026, 10, 4).toISOString(), 10, { customer_id: "c2" } as Partial<OrderFinancial>)];
     const b = buildBuckets(orders, [], "month", now, 3);
     expect([b[0].newCustomers, b[1].newCustomers, b[1].returning]).toEqual([1, 1, 1]);
+  });
+  it("counts the whole order total (delivery, tax, tip), not just dishes", () => {
+    const b = buildBuckets([o(new Date(2026, 11, 8, 10).toISOString(), 158, { total: 233.14 } as Partial<OrderFinancial>)], [], "week", now, 1);
+    expect(b[0].sales).toBe(23314);
   });
   it("months of year and weekdays", () => {
     const orders = [o(new Date(2026, 1, 2, 10).toISOString(), 20)];

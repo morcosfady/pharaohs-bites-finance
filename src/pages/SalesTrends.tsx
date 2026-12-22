@@ -3,13 +3,13 @@ import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, Tooltip a
 import { TrendingUp, TrendingDown, Minus, Crown, Users, Truck, CalendarDays, ShoppingBag, ChartLine, Receipt, Trophy } from "lucide-react";
 import { KpiCard, Section, Skeleton, ErrorBox } from "../components/ui";
 import { useAllOrderFinancials, useRefunds, useProductSales } from "../hooks/queries";
-import { buildBuckets, defaultCount, monthsOfYear, byWeekday, customerKey, type Period, type Bucket } from "../lib/salesTrend";
+import { buildBuckets, defaultCount, monthsOfYear, byWeekday, customerKey, orderSales, refundSales, type Period, type Bucket } from "../lib/salesTrend";
 import { REVENUE_STATUSES } from "../lib/metrics";
 import { fmt, toCents, change, pct } from "../lib/money";
 import type { DateRange } from "../lib/dates";
 
-/* Sales: food sales by week / month / year (same definition as Home's Sales:
-   revenue-status orders, after discounts and refunds, before delivery, tax and tips). */
+/* Sales: everything customers paid, by week / month / year (owner rule 2026-12-22):
+   order totals = dishes after discounts + delivery + sales tax + tips, minus refunds. */
 
 const PERIODS: { key: Period; label: string; noun: string }[] = [
   { key: "week", label: "Weekly", noun: "week" },
@@ -77,8 +77,8 @@ export function SalesTrendsPage() {
   const totals = useMemo(() => {
     const rev = (orders.data ?? []).filter((o) => !o.deleted_at && REVENUE_STATUSES.includes(o.status));
     const ytd = rev.filter((o) => new Date(o.created_at).getFullYear() === year);
-    const ytdSales = ytd.reduce((s, o) => s + toCents(o.gross_product_revenue) - toCents(o.discount), 0)
-      - (refunds.data ?? []).filter((r) => !r.voided_at && new Date(r.refunded_at).getFullYear() === year).reduce((s, r) => s + toCents(r.amount) - toCents(r.tax_portion), 0);
+    const ytdSales = ytd.reduce((s, o) => s + orderSales(o), 0)
+      - (refunds.data ?? []).filter((r) => !r.voided_at && new Date(r.refunded_at).getFullYear() === year).reduce((s, r) => s + refundSales(r), 0);
     const people = new Set(ytd.map(customerKey));
     const counts = new Map<string, number>();
     for (const o of ytd) { const k = customerKey(o); counts.set(k, (counts.get(k) ?? 0) + 1); }
@@ -104,7 +104,7 @@ export function SalesTrendsPage() {
           <div className="min-w-0">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[.16em]"><CalendarDays size={13} /> Sales · {year}</span>
             <div className="mt-3 font-display text-[clamp(2.6rem,8vw,4.2rem)] font-bold leading-none tabular-nums">{fmt(totals.ytdSales)}</div>
-            <p className="mt-2 text-sm text-white/80">Food sales this year, after discounts and refunds (before delivery, tax and tips).</p>
+            <p className="mt-2 text-sm text-white/80">Everything customers paid this year: dishes, delivery, sales tax and tips, after discounts and refunds.</p>
             <div className="mt-3 flex flex-wrap gap-2 text-xs">
               <span className="rounded-full bg-white/15 px-3 py-1"><b>{totals.ytdOrders}</b> orders</span>
               <span className="rounded-full bg-white/15 px-3 py-1"><b>{fmt(totals.ytdOrders ? Math.round(totals.ytdSales / totals.ytdOrders) : 0)}</b> avg order</span>
@@ -280,7 +280,7 @@ export function SalesTrendsPage() {
           </Section>
         </div>
       </div>
-      <p className="text-xs text-charcoal/50">Sales = food sales of confirmed orders after discounts and refunds, before delivery fees, sales tax and tips (same as Home). Updates by itself when an order comes in.</p>
+      <p className="text-xs text-charcoal/50">Sales = everything customers paid on confirmed orders: dishes after discounts, delivery fees, sales tax and tips, minus refunds. Home still shows food sales only. Updates by itself when an order comes in.</p>
     </div>
   );
 }

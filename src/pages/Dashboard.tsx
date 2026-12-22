@@ -62,7 +62,7 @@ export function DashboardPage() {
       if (!REVENUE_STATUSES.includes(o.status)) continue;
       const key = bucketKey(o.created_at, range);
       const e = m.get(key) ?? { revenue: 0, profit: 0, orders: 0 };
-      e.revenue += fromCents(toCents(o.net_product_sales) + toCents(o.delivery_revenue));
+      e.revenue += fromCents(toCents(o.total));
       e.profit += fromCents(toCents(o.contribution_profit));
       e.orders += 1;
       m.set(key, e);
@@ -131,7 +131,7 @@ export function DashboardPage() {
           </div>
           {k && (
             <div className="flex flex-wrap gap-6">
-              <HeroNum icon={Banknote} label="Sales" value={fmt(k.netSales)} prev={p?.netSales} cur={k.netSales} />
+              <HeroNum icon={Banknote} label="Sales" value={fmt(k.totalCollected)} prev={p?.totalCollected} cur={k.totalCollected} />
               <HeroNum icon={PiggyBank} label="Profit" value={fmt(k.netProfit)} prev={p?.netProfit} cur={k.netProfit} tone={k.netProfit > 0 ? "good" : k.netProfit < 0 ? "bad" : "flat"} />
               <HeroNum icon={ShoppingBag} label="Orders" value={String(k.revenueOrders)} prev={p?.revenueOrders} cur={k.revenueOrders} />
             </div>
@@ -165,7 +165,7 @@ export function DashboardPage() {
 
           {/* ---- tiles ---- */}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Tile icon={Banknote} tone="teal" label="Sales" value={fmt(k.netSales)} prev={p?.netSales} cur={k.netSales} accent="#0F4C4C" formula={KPI_FORMULAS.netSales} spark={series.map((s) => s.revenue)} />
+            <Tile icon={Banknote} tone="teal" label="Sales" value={fmt(k.totalCollected)} prev={p?.totalCollected} cur={k.totalCollected} accent="#0F4C4C" formula={KPI_FORMULAS.totalCollected} spark={series.map((s) => s.revenue)} />
             <Tile icon={PiggyBank} tone={k.netProfit < 0 ? "red" : "green"} label="Profit" value={fmt(k.netProfit)} prev={p?.netProfit} cur={k.netProfit} accent={k.netProfit < 0 ? "#C64040" : "#16855B"} formula={KPI_FORMULAS.netProfit} spark={series.map((s) => s.profit)} />
             <Tile icon={ShoppingBag} tone="gold" label="Orders" value={String(k.revenueOrders)} prev={p?.revenueOrders} cur={k.revenueOrders} accent="#D4A72C" spark={series.map((s) => s.orders)} />
             <Tile icon={HandCoins} tone="orange" label="Money still owed" value={fmt(k.outstandingBalance)} prev={p?.outstandingBalance} cur={k.outstandingBalance} accent="#D85A30" invert formula={KPI_FORMULAS.outstandingBalance} />

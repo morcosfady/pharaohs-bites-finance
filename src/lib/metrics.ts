@@ -35,6 +35,9 @@ export interface Kpis {
   outstandingBalance: Cents; taxLiability: Cents; taxableSales: Cents; nontaxableSales: Cents;
   /** driver tips on revenue orders: shown apart, never part of any sales or profit figure */
   tips: Cents;
+  /** Owner rule 2026-12-22: everything customers paid (order totals: dishes after discounts + delivery + tax + tips)
+      minus refunds in full. Shown as "Sales" on Home and the Sales tab; profit still uses netSales. */
+  totalCollected: Cents;
 }
 
 export interface MetricInputs {
@@ -95,6 +98,7 @@ export function computeKpis(i: MetricInputs): Kpis {
   const taxableSales = sum(rev.map((o) => toCents(o.tax_amount) > 0 ? (Number(o.taxable_subtotal_cents ?? 0) > 0 ? Number(o.taxable_subtotal_cents) : toCents(o.net_product_sales)) : 0));
   const nontaxableSales = netSales - taxableSales;
   const tips = sum(rev.map((o) => Number(o.tip_cents ?? 0)));
+  const totalCollected = sum(rev.map((o) => toCents(o.total))) - sum(i.refunds.filter((r) => !r.voided_at).map((r) => toCents(r.amount)));
 
   return {
     completedOrders: completed.length, pendingOrders: pending.length, cancelledOrders: cancelled.length, revenueOrders: rev.length,
@@ -104,7 +108,7 @@ export function computeKpis(i: MetricInputs): Kpis {
     avgOrderValue: rev.length ? Math.round(netSales / rev.length) : null,
     avgProfitPerOrder: rev.length ? Math.round(contributionProfit / rev.length) : null,
     outstandingBalance, taxLiability: taxCollected - refundTax + (i.taxAdjustments ?? 0),
-    taxableSales, nontaxableSales, tips,
+    taxableSales, nontaxableSales, tips, totalCollected,
   };
 }
 
@@ -113,6 +117,7 @@ export const KPI_FORMULAS: Record<string, string> = {
   discounts: "Sum of order discounts on revenue orders.",
   refunds: "Refunds issued in the period, excluding any tax portion.",
   netSales: "Gross sales − discounts − refunds. Sales tax is never included.",
+  totalCollected: "Everything customers paid: dishes after discounts + delivery fees + sales tax + tips, minus refunds. Profit still uses food sales and delivery only.",
   deliveryFees: "Delivery fees charged to customers (only when the customer pays them).",
   taxCollected: "Estimated sales tax charged on orders. Held for the Comptroller — not income.",
   cashCollected: "Customer payments actually received (includes tax, delivery and driver tips).",

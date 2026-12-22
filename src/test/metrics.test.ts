@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeKpis, rankProducts, productUnitCost } from "../lib/metrics";
+import { computeKpis, rankProducts, productUnitCost, REVENUE_STATUSES } from "../lib/metrics";
 import { toCents, fmt, allocate, taxOn, change } from "../lib/money";
 import { FIN, EXPENSES, PAYMENTS, REFUNDS, SALES, PRODUCTS } from "./fixtures";
 
@@ -22,6 +22,12 @@ describe("computeKpis", () => {
     expect(k.cancelledOrders).toBe(1);
     expect(k.completedOrders).toBe(2);
     expect(k.pendingOrders).toBe(2); // o3 pending + o6 confirmed (open)
+  });
+  it("totalCollected = order totals of revenue orders minus refunds in full (Home Sales, owner rule Dec 22)", () => {
+    const rev = FIN.filter((o) => !o.deleted_at && REVENUE_STATUSES.includes(o.status));
+    const want = rev.reduce((s, o) => s + toCents(o.total), 0) - REFUNDS.reduce((s, r) => s + toCents(r.amount), 0);
+    expect(k.totalCollected).toBe(want);
+    expect(k.totalCollected).toBeGreaterThan(k.netSales);
   });
   it("nets refunds out of sales and never counts tax as revenue", () => {
     expect(k.refunds).toBe(1200);
