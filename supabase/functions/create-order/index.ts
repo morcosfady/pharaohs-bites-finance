@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
   const requestedAt: string = requestedDate.toISOString();
   // Pickup is Monday to Friday only; Saturday and Sunday are delivery only,
   // except special weekend days the owner opened for pickup (keep in sync with SPECIAL_DAYS in the website's main.js).
-  const WEEKEND_PICKUP_DAYS = new Set(["2026-12-19"]);
+  const WEEKEND_PICKUP_DAYS = new Set(["2026-12-19", "2026-12-26", "2026-12-27"]);
   if (isPickup && !WEEKEND_PICKUP_DAYS.has(dayIn(KITCHEN_TZ, requestedDate))) {
     const wd = new Date(dayIn(KITCHEN_TZ, requestedDate) + "T12:00:00Z").getUTCDay();
     if (wd === 0 || wd === 6) return json({ ok: false, error: "Pickup is not available on Saturday or Sunday. Please choose delivery or a weekday." }, 400, headers);
@@ -194,9 +194,11 @@ Deno.serve(async (req) => {
   const { data: closedRow, error: closedErr } = await supabase.from("closed_days").select("day").eq("day", dayIn(KITCHEN_TZ, requestedDate)).maybeSingle();
   if (closedErr) console.error("closed_days read failed", closedErr.message);
   // Closed days that open with the code we send in Instagram DMs (owner rule 2026-12-22; keep in sync with DM_ONLY_DAYS in the website's main.js).
-  const CODE_DAYS: Record<string, string> = { "2026-12-24": "merrychristmas", "2026-12-25": "merrychristmas" };
+  const CODE_DAYS: Record<string, string> = { "2026-12-24": "merrychristmas", "2026-12-25": "merrychristmas", "2026-12-26": "merrychristmas", "2026-12-27": "merrychristmas" };
   const dayCode = typeof body.day_code === "string" ? body.day_code.toLowerCase().replace(/[^a-z]/g, "") : "";
   const codeOpens = !!CODE_DAYS[dayIn(KITCHEN_TZ, requestedDate)] && dayCode === CODE_DAYS[dayIn(KITCHEN_TZ, requestedDate)];
+  // Code days need the code whether or not the owner closed them.
+  if (CODE_DAYS[dayIn(KITCHEN_TZ, requestedDate)] && !codeOpens) return json({ ok: false, error: "This day needs the promo code from our Instagram DM." }, 400, headers);
   if (closedRow && !codeOpens) return json({ ok: false, error: "That day is fully booked. Please pick another date." }, 400, headers);
 
   // ---- combo choices: checked against combo_slots, then written as the readable options line --------
