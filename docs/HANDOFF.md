@@ -620,3 +620,7 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Open: the customer of 00175 still has no receipt; resend only with owner OK.
 - Dec 19 (later): owner asked for a copy of every receipt. `_shared/notify.ts`: new `sendReceipt()` sends the customer receipt, then the same receipt to the business inbox (default pharaohsbites.dallas@gmail.com; env `RECEIPT_CC` overrides, "none" turns it off) with subject "Copy: Pharaoh's Bites order <no> (receipt sent to <email>)". It is a second email, not a real CC (the Apps Script relay has no cc field). New `resendReceipt(supabase, orderNumber)` rebuilds a receipt from the database. Deployed from commit 245478c: create-order v122, stripe-webhook v76, create-checkout v84 (smoke OK).
 - Receipt for PB-2026-00175 resent to the customer + copy to the business inbox (owner asked): relay answered ok. zz-deploy-test used for that, then turned back into a dead stub (410, verify_jwt true).
+
+## Telegram alert: tip always shown (2026-12-22)
+- Owner rule: every Telegram/ntfy order alert shows the tip line, even when zero. `_shared/notify.ts` `tipLine` is now always built: "Tip: $0.00 (no tip)" (pickup) or "Driver tip: $0.00 (no tip)" (delivery); with a tip it shows the amount and percent. Icon changed from 🛵 to 💵. Email receipt unchanged (still hides a $0 tip).
+- LIVE: deployed from commit 9921314 (stub importing the pinned jsDelivr copy, verify_jwt false): create-order v123, stripe-webhook v77, create-checkout v85. Not yet seen on a real order.
