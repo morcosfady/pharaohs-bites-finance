@@ -68,6 +68,7 @@ type Body = {
   checkout_token?: unknown;
   pay_online?: unknown;
   promo?: unknown;
+  day_code?: unknown;
   visitor_id?: unknown;
   fulfillment?: unknown;
   tip?: unknown;
@@ -192,7 +193,11 @@ Deno.serve(async (req) => {
   // ---- days the owner switched off in the Kitchen Calendar ---------------------------------
   const { data: closedRow, error: closedErr } = await supabase.from("closed_days").select("day").eq("day", dayIn(KITCHEN_TZ, requestedDate)).maybeSingle();
   if (closedErr) console.error("closed_days read failed", closedErr.message);
-  if (closedRow) return json({ ok: false, error: "That day is fully booked. Please pick another date." }, 400, headers);
+  // Closed days that open with the code we send in Instagram DMs (owner rule 2026-12-22; keep in sync with DM_ONLY_DAYS in the website's main.js).
+  const CODE_DAYS: Record<string, string> = { "2026-12-24": "merrychristmas", "2026-12-25": "merrychristmas" };
+  const dayCode = typeof body.day_code === "string" ? body.day_code.toLowerCase().replace(/[^a-z]/g, "") : "";
+  const codeOpens = !!CODE_DAYS[dayIn(KITCHEN_TZ, requestedDate)] && dayCode === CODE_DAYS[dayIn(KITCHEN_TZ, requestedDate)];
+  if (closedRow && !codeOpens) return json({ ok: false, error: "That day is fully booked. Please pick another date." }, 400, headers);
 
   // ---- combo choices: checked against combo_slots, then written as the readable options line --------
   const { data: slotRows, error: slotErr } = await supabase.from("combo_slots").select("*").in("combo_slug", [...new Set(items.map((i) => i.slug))]);
