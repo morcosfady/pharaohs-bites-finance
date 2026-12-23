@@ -645,3 +645,4 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - The old table is the "List" view (`/orders?view=list`); links with a filter (`?status=`, `?payment=`, `?all=1` ...) still open it. Tips card is under the calendar; its text now says tips are inside Sales totals.
 - `slot.ts` now reads "Pickup window: ..." too (before, pickups showed the raw time, e.g. the 12:00 PM placeholder on promo-code days).
 - Tests: 222 passing. Checked at 390 px and 1366 px with demo data, not with the owner's live login.
+- Update (same day, owner: too many meaningless colours, too big): calendar simplified. Colours now mean one thing each: blue = delivery, orange = pickup, half/half = both, solid = today or later, pale = day passed, no colour = no orders, yellow dot = not confirmed, black circle = today (`dayStyle`). Cells about 40% shorter, month tiles replaced by one line, plain teal header. Order details kept (owner likes them).
