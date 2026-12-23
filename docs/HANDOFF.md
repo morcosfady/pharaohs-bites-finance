@@ -648,3 +648,6 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Update (same day, owner: too many meaningless colours, too big): calendar simplified. Colours now mean one thing each: blue = delivery, orange = pickup, half/half = both, solid = today or later, pale = day passed, no colour = no orders, yellow dot = not confirmed, black circle = today (`dayStyle`). Cells about 40% shorter, month tiles replaced by one line, plain teal header. Order details kept (owner likes them).
 - Data change (2026-12-22, owner asked): order PB-2026-00177 pickup moved from Tue Dec 22 to Wed Dec 23, still 10:00 AM (`requested_at` and the window text in `delivery_instructions`). No message was sent to the customer.
 - Data change (2026-12-22, owner asked): order PB-2026-00180 pickup moved from Mon Dec 28 3:00 PM to Thu Dec 24 2:00 PM (`requested_at` + window text). No message was sent to the customer.
+
+## 2026-12-22: "plant-based" replaced by "meatless"
+- products table: 8 rows renamed / re-described to match the website (slugs, prices, costs, name_ar unchanged). Old orders keep the old name in order_items. Menu page row now reads "With savory meatless filling". Details: website HANDOFF.md section 38.
