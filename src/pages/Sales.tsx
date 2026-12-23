@@ -6,8 +6,8 @@ import { PageHeader, Skeleton, ErrorBox } from "../components/ui";
 import { DateRangeBar, useDateRange } from "../components/DateRangeBar";
 import { GROUPS, groupFor, band, BAND, Stat, GroupHeader, Num, DishThumb, type GroupKey } from "../components/menuViz";
 import { StatHero, ProfitSplit } from "../components/ProfitViz";
-import { useProducts, useSettings, useProductSales } from "../hooks/queries";
-import { REVENUE_STATUSES } from "../lib/metrics";
+import { useProducts, useSettings, useProductSales, useOrderFinancials, useRefunds } from "../hooks/queries";
+import { REVENUE_STATUSES, computeKpis } from "../lib/metrics";
 import { fmt, toCents, pct, ratio, fromCents } from "../lib/money";
 import { PRESETS } from "../lib/dates";
 import type { Product } from "../lib/types";
@@ -25,6 +25,8 @@ export function SalesPage() {
   const products = useProducts(false);
   const sales = useProductSales(range);
   const settings = useSettings();
+  const orderFin = useOrderFinancials(range);
+  const refundRows = useRefunds(range);
   const includeLabor = settings.data?.include_owner_labor ?? false;
   const low = Number(settings.data?.low_margin_warning_pct ?? 0.3);
 
@@ -39,6 +41,9 @@ export function SalesPage() {
 
   const tot = { units: rows.reduce((s, r) => s + r.units, 0), revenue: rows.reduce((s, r) => s + r.revenue, 0), cost: rows.reduce((s, r) => s + r.cost, 0) };
   const profit = tot.revenue - tot.cost;
+  // Bridge from this page (dishes only) to Home's Sales (everything customers paid), so the two never look like a mismatch.
+  const kpis = orderFin.data && refundRows.data ? computeKpis({ orders: orderFin.data, refunds: refundRows.data, expenses: [], payments: [], includeLabor: false }) : null;
+  const other = kpis ? kpis.totalCollected - tot.revenue - kpis.deliveryFees - kpis.taxCollected - kpis.tips : 0;
   const sold = rows.filter((r) => r.units > 0);
   const topSeller = [...sold].sort((a, b) => b.units - a.units)[0];
   const topEarner = [...sold].sort((a, b) => b.profit - a.profit)[0];
@@ -64,7 +69,7 @@ export function SalesPage() {
       <p className="mb-2 text-sm text-charcoal/60">What actually sold in the period, dish by dish: units, money in, what it cost you, and what you kept. Test orders never count.</p>
       <p className="mb-4 flex items-start gap-2 rounded-lg bg-teal-50 px-3 py-2 text-xs text-teal-900/80">
         <span aria-hidden="true">ℹ️</span>
-        <span>The big number below is <b>total sales</b> &mdash; money customers paid, before any costs. The profit split under it only subtracts ingredient and packaging cost, not overhead, delivery, fees or tax, so it will usually read higher than <b>Home</b>&rsquo;s Total profit.</span>
+        <span>This page counts <b>dishes only</b>. Home&rsquo;s <b>Sales</b> is everything customers paid: dishes plus delivery, sales tax and tips. The profit here only subtracts ingredients and packaging, so it reads higher than Home&rsquo;s profit.</span>
       </p>
       <DateRangeBar range={range} onChange={setRange} />
 
@@ -72,13 +77,24 @@ export function SalesPage() {
         <>
           <StatHero
             value={tot.revenue} label={`${periodLabel} · dishes sold`}
-            title="Total sales" tone="#0F4C4C"
+            title="Dish sales" tone="#0F4C4C"
             tagline={tot.revenue > 0
-              ? "Real orders, real dollars: here's what customers have paid so far."
+              ? "Real orders, real dollars: here's what customers paid for the food."
               : tot.revenue < 0
                 ? "Refunds outweighed sales this period."
                 : "A blank slate. Your first order starts the story."}
           />
+          {kpis && kpis.totalCollected > 0 && (
+            <div className="card mb-5 px-5 py-4 text-sm" data-testid="sales-bridge">
+              <p className="mb-2 font-display text-lg font-semibold text-teal-900">How this matches Home</p>
+              <dl className="space-y-1.5">
+                {([["Dishes (this page)", tot.revenue], ["+ Delivery fees", kpis.deliveryFees], ["+ Sales tax", kpis.taxCollected], ["+ Tips", kpis.tips], ...(other !== 0 ? [["Refunds & adjustments", other]] : [])] as [string, number][]).map(([l, v]) => (
+                  <div key={l} className="flex justify-between gap-3 text-charcoal/75"><dt>{l}</dt><dd className="tabular-nums">{fmt(v)}</dd></div>
+                ))}
+                <div className="flex justify-between gap-3 border-t border-ivory-200 pt-2 font-semibold text-teal-900"><dt>= Sales on Home</dt><dd className="tabular-nums">{fmt(kpis.totalCollected)}</dd></div>
+              </dl>
+            </div>
+          )}
           <ProfitSplit profit={profit} label={`${periodLabel} · dishes sold`} />
 
           <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
