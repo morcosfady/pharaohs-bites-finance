@@ -198,7 +198,7 @@ Deno.serve(async (req) => {
   const dayCode = typeof body.day_code === "string" ? body.day_code.toLowerCase().replace(/[^a-z]/g, "") : "";
   const codeOpens = !!CODE_DAYS[dayIn(KITCHEN_TZ, requestedDate)] && dayCode === CODE_DAYS[dayIn(KITCHEN_TZ, requestedDate)];
   // Code days need the code whether or not the owner closed them.
-  if (CODE_DAYS[dayIn(KITCHEN_TZ, requestedDate)] && !codeOpens) return json({ ok: false, error: "This day needs the promo code from our Instagram DM." }, 400, headers);
+  if (CODE_DAYS[dayIn(KITCHEN_TZ, requestedDate)] && !codeOpens) return json({ ok: false, error: "This day needs a passcode. Message us on Instagram or WhatsApp to get it." }, 400, headers);
   if (closedRow && !codeOpens) return json({ ok: false, error: "That day is fully booked. Please pick another date." }, 400, headers);
 
   // ---- combo choices: checked against combo_slots, then written as the readable options line --------
