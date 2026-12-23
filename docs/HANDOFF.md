@@ -666,3 +666,10 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - It does NOT message the customer.
 - Fixed: "Edit customer & address" showed the time in UTC and saved it as local, so each save could move an order 6 hours. It now shows local time and also updates the window text.
 - Live. Tested in the demo at 400 px; not yet saved on a real order.
+
+## 2026-12-23: old pickup address on receipts fixed
+- A pickup customer (PB-2026-00177) went to the old home address. The order page already said 18900 Dallas Pkwy (since Dec 12), but the receipt email and the "paid" screen read the Supabase secret `KITCHEN_ADDRESS`, which was never updated.
+- Now both read `PICKUP_ADDRESS` in `supabase/functions/_shared/pickup.ts` (18900 Dallas Pkwy). The secret is no longer used by any code. To change the address again: edit that file, redeploy create-order, stripe-webhook and create-checkout, and edit `pickupAddress` in the website's `config.js`.
+- Live: stripe-webhook v78, create-checkout v86, create-order v128 (pinned at 41cce87). All three start correctly; no new receipt has been sent yet to confirm by eye.
+- Pickup orders paid from Dec 12 to Dec 23 got the old address in the email. Still to come: PB-2026-00180 (Thu Dec 24, 2 PM); owner should message that customer.
+- Delivery distance still starts from `KITCHEN_LAT` / `KITCHEN_LON`, on purpose.
