@@ -646,3 +646,4 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - `slot.ts` now reads "Pickup window: ..." too (before, pickups showed the raw time, e.g. the 12:00 PM placeholder on promo-code days).
 - Tests: 222 passing. Checked at 390 px and 1366 px with demo data, not with the owner's live login.
 - Update (same day, owner: too many meaningless colours, too big): calendar simplified. Colours now mean one thing each: blue = delivery, orange = pickup, half/half = both, solid = today or later, pale = day passed, no colour = no orders, yellow dot = not confirmed, black circle = today (`dayStyle`). Cells about 40% shorter, month tiles replaced by one line, plain teal header. Order details kept (owner likes them).
+- Data change (2026-12-22, owner asked): order PB-2026-00177 pickup moved from Tue Dec 22 to Wed Dec 23, still 10:00 AM (`requested_at` and the window text in `delivery_instructions`). No message was sent to the customer.
