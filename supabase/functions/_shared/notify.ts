@@ -1,6 +1,7 @@
 // Shared by create-order (free / pay-later orders) and stripe-webhook (paid orders).
 // Sends the owner Telegram/ntfy alert and the customer email receipt.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { PICKUP_ADDRESS } from "./pickup.ts";
 
 // ---- notifications -------------------------------------------------------------
 // Owner: free push notification through ntfy.sh (topic kept in NTFY_TOPIC).
@@ -89,7 +90,7 @@ ${info.discount ? `<tr><td style="padding:3px 0">Promo ${info.promo ?? ""}</td><
 ${tipCents > 0 ? `<tr><td style="padding:3px 0">${info.pickup ? "Tip" : "Driver tip"}${tipPct ? ` (${tipPct}%)` : ""}</td><td align="right">${money(tipCents / 100)}</td></tr>` : ""}
 <tr><td style="padding:10px 0 0;color:#c9a24a;font-size:17px;border-top:1px solid #3a3226">Total</td><td align="right" style="padding:10px 0 0;color:#c9a24a;font-size:17px;border-top:1px solid #3a3226"><b>${money(total)}</b></td></tr></table></td></tr>
 <tr><td style="padding:22px 28px 4px;color:#c9a24a;font-size:12px;letter-spacing:2px">${info.pickup ? "PICKUP" : "DELIVERY"}</td></tr>
-<tr><td style="padding:0 28px 22px;color:#f3e9d2;font-size:15px;line-height:1.6">${esc(when)}${win ? " &middot; " + esc(win) : ""}<br><span style="color:#b9a880">${esc(info.pickup ? (Deno.env.get("KITCHEN_ADDRESS") ?? "We will send you the pickup address") : info.address)}</span></td></tr>
+<tr><td style="padding:0 28px 22px;color:#f3e9d2;font-size:15px;line-height:1.6">${esc(when)}${win ? " &middot; " + esc(win) : ""}<br><span style="color:#b9a880">${esc(info.pickup ? PICKUP_ADDRESS : info.address)}</span></td></tr>
 <tr><td style="padding:0 28px"><div style="height:1px;background:#c9a24a;opacity:.6"></div></td></tr>
 ${foodInfo}<tr><td align="center" style="padding:20px 28px 26px;color:#b9a880;font-size:13px;line-height:1.7">Questions? Message us on WhatsApp <a href="https://wa.me/17879684078" style="color:#c9a24a;text-decoration:none">+1 (787) 968-4078</a><br>pharaohsbites.com</td></tr>
 </table></td></tr></table></body></html>`;

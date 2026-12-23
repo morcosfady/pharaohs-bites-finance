@@ -13,6 +13,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { recordPaidSession } from "../_shared/payments.ts";
 import { reconcilePromo } from "../_shared/promo.ts";
 import { checkoutLines } from "../_shared/checkout.ts";
+import { PICKUP_ADDRESS } from "../_shared/pickup.ts";
 
 const ALLOWED_ORIGINS = [
   "https://morcosfady.github.io",
@@ -74,7 +75,7 @@ Deno.serve(async (req) => {
   }
 
   // The pickup address is shown only to a customer who has paid for a pickup order.
-  if (action === "status") return json({ ok: true, paid, ...(paid && order.delivery_method === "pickup" ? { pickup_address: Deno.env.get("KITCHEN_ADDRESS") ?? "" } : {}) }, 200, headers);
+  if (action === "status") return json({ ok: true, paid, ...(paid && order.delivery_method === "pickup" ? { pickup_address: PICKUP_ADDRESS } : {}) }, 200, headers);
   if (action !== "create") return json({ ok: false, error: "invalid action" }, 400, headers);
   if (order.status === "cancelled") return json({ ok: false, error: "order cancelled" }, 400, headers);
   if (paid) return json({ ok: true, paid: true }, 200, headers);
