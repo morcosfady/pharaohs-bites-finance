@@ -4,6 +4,10 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ToastProvider } from "../components/ui";
 import { DataTable } from "../components/DataTable";
+import { format } from "date-fns";
+import { groupByDay } from "../components/OrdersCalendar";
+import { deliverySlot, plainNote } from "../lib/slot";
+import { ORDERS } from "./fixtures";
 
 vi.mock("../hooks/queries", () => import("./mockQueries"));
 
@@ -47,6 +51,27 @@ describe("authentication guard", () => {
     mount("/orders?all=1");
     expect(await screen.findByRole("heading", { name: "Orders" })).toBeInTheDocument();
     expect(screen.getAllByText("PB-2026-00001").length).toBeGreaterThan(0);
+  });
+});
+
+describe("orders calendar", () => {
+  it("opens on the calendar, and tapping a day shows that day's orders", async () => {
+    auth.session = { user: { id: "u", email: "o@x" } }; auth.isAdmin = true;
+    mount("/orders");
+    expect(await screen.findByRole("button", { name: "Calendar", pressed: true })).toBeInTheDocument();
+    const o = ORDERS.find((x) => x.id === "o3")!; // placed today, no requested date: falls back to the placed day
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${format(new Date(o.created_at), "EEEE, MMMM d")},`) }));
+    expect(screen.getByText(o.order_number)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
+    expect(screen.getByLabelText("Search orders")).toBeInTheDocument();
+  });
+  it("groups by the requested day, drops cancelled orders, reads pickup windows", () => {
+    const base = ORDERS[0], at = new Date(2026, 11, 24, 15).toISOString();
+    const m = groupByDay([{ ...base, requested_at: at, status: "confirmed" }, { ...base, id: "x", requested_at: at, status: "cancelled" }]);
+    expect(m.get("2026-12-24")).toHaveLength(1);
+    const s = { requested_at: at, delivery_instructions: "Pickup window: Time arranged on Instagram on Thu, Dec 24 | Heard about us: Instagram" };
+    expect(deliverySlot(s)!.window).toBe("Time arranged on Instagram");
+    expect(plainNote(s.delivery_instructions)).toBe("Heard about us: Instagram");
   });
 });
 

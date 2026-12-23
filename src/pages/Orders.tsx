@@ -1,7 +1,8 @@
 import { deliverySlot } from "../lib/slot";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Plus, Bike } from "lucide-react";
+import { Plus, Bike, CalendarDays, List } from "lucide-react";
+import { OrdersCalendar } from "../components/OrdersCalendar";
 import { DataTable, type Column } from "../components/DataTable";
 import { PageHeader, Badge, Skeleton, ErrorBox, Modal, Field, useToast, EmptyState, EditButton } from "../components/ui";
 import { DateRangeBar, useDateRange } from "../components/DateRangeBar";
@@ -34,6 +35,8 @@ export function OrdersPage() {
   };
   const set = (k: string, v: string) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); setSp(n, { replace: true }); };
 
+  // Calendar first (owner, 2026-12-22). Links that carry a filter (?status=, ?payment=, ?all=1 ...) still open the list.
+  const view = sp.get("view") ?? (["status", "payment", "method", "product", "category", "delivery", "tax", "profit", "tip", "all"].some((k) => sp.get(k)) ? "list" : "calendar");
   const rows = useMemo<Row[]>(() => (orders.data ?? []).map((o) => {
     const items = o.order_items ?? [];
     const cost = items.reduce((s, i) => s + lineCost(i), 0);
@@ -104,6 +107,17 @@ export function OrdersPage() {
         <button className="btn-ghost btn-sm" onClick={exportCsv}>Export CSV</button>
         <button className="btn-gold btn-sm" onClick={() => setNewOpen(true)}><Plus size={16} /> Manual order</button>
       </>} />
+      <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 shadow-sm sm:inline-grid" role="group" aria-label="View">
+        {([["calendar", "Calendar", CalendarDays], ["list", "List", List]] as const).map(([v, name, I]) => (
+          <button key={v} aria-pressed={view === v} onClick={() => setSp(v === "list" ? { view: "list" } : {}, { replace: true })}
+            className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold transition ${view === v ? "text-white shadow" : "text-teal-900 hover:bg-ivory-50"}`}
+            style={view === v ? { background: "linear-gradient(110deg,#6D28D9,#BE185D)" } : undefined}><I size={18} />{name}</button>))}
+      </div>
+      {view === "calendar" ? <>
+        {orders.error && <ErrorBox error={orders.error} />}
+        {orders.isLoading ? <Skeleton rows={8} className="card p-5" /> : <OrdersCalendar orders={orders.data ?? []} products={products.data ?? []} />}
+        <div className="mt-4"><TipsCard orders={orders.data ?? []} /></div>
+      </> : <>
       <DateRangeBar range={range} onChange={setRange} />
       <TipsCard orders={orders.data ?? []} />
       <div className="mb-3 flex flex-wrap gap-2">
@@ -126,6 +140,7 @@ export function OrdersPage() {
         <DataTable rows={filtered} columns={cols} rowKey={(o) => o.id} onRowClick={(o) => nav(`/orders/${o.id}`)} initialSort={{ key: "created_at", dir: "desc" }}
           empty={<EmptyState title="No orders match" hint="Website orders appear here the moment a customer places an order. Try widening the date range." action={<Link to="/orders?all=1" className="btn-ghost btn-sm">Show all orders</Link>} />} />
       )}
+      </>}
       <NewOrderModal open={newOpen} onClose={() => setNewOpen(false)} />
     </div>
   );
@@ -155,7 +170,7 @@ function TipsCard({ orders }: { orders: Order[] }) {
         <button className="btn-ghost btn-sm ml-auto" onClick={() => setOpen((v) => !v)}>{open ? "Hide" : "Show"} list</button>
         {unpaid.length > 0 && <button className="btn-ghost btn-sm" onClick={markAll} disabled={write.isPending}>Mark all paid out</button>}
       </div>
-      <p className="mt-1 text-xs text-charcoal/50">100% of each tip goes to the driver. Tips are not sales and never count towards revenue, profit or the cottage-food total.</p>
+      <p className="mt-1 text-xs text-charcoal/50">100% of each tip goes to the driver. Tips are inside the Sales totals (what customers paid) but never count towards profit or the cottage-food total.</p>
       {open && <ul className="mt-2 divide-y divide-ivory-200">{live.slice(0, 60).map((o) => (
         <li key={o.id} className="flex flex-wrap items-center gap-2 py-1.5 text-xs">
           <Link to={`/orders/${o.id}`} className="font-mono text-teal-800 hover:underline">{o.order_number}</Link><span>{fmtDateTime(o.created_at)}</span><span>{o.customer_name}</span>
