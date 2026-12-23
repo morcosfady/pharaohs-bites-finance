@@ -134,7 +134,7 @@ export function MenuPage() {
   );
 }
 
-/** A "-stuffed" product (e.g. kromb-stuffed) is the plant-based beef version of its base dish (kromb):
+/** A "-stuffed" product (e.g. kromb-stuffed) is the meatless-filling version of its base dish (kromb):
  *  it is shown inside the base dish's card instead of as a second card. Returns the base row, if any. */
 function variantOf(r: Row, rows: Row[]): Row | undefined {
   if (!r.slug?.endsWith("-stuffed")) return undefined;
@@ -173,7 +173,7 @@ function DishCard({ r, alt, low, onClick, onAlt }: { r: Row; alt?: Row; low: num
     </button>
     {alt && (
       <button type="button" onClick={() => onAlt(alt.id)} className="flex items-center justify-between gap-2 border-t border-ivory-200 bg-ivory-50 px-3 py-2 text-left text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-gold">
-        <span className="font-medium text-charcoal/80">🥩 With plant-based beef</span>
+        <span className="font-medium text-charcoal/80">With savory meatless filling</span>
         <span className="flex gap-3 text-charcoal/60">
           <span>Cost <b className="text-charcoal">{alt.hasCost ? fmt(alt.cost) : "—"}</b></span>
           <span>Sale <b className="text-charcoal">{fmt(alt.price)}</b></span>
