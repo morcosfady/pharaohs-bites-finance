@@ -638,3 +638,10 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Tests: 220 passing (new tests for totalCollected and order-total buckets). Deployed by GitHub Actions.
 - Example: week of Dec 21 was $242 food only, now about $322 (incl. Ahmed's $60 delivery + tax).
 - Update: Dec 23 added to CODE_DAYS; create-order v126 (commit b1d54ee). Smoke OK.
+
+## Orders tab = big calendar (2026-12-22)
+- Owner request: the Orders tab opens on a large, very colourful month calendar. New `src/components/OrdersCalendar.tsx`: one colour per weekday, days with orders in a full gradient (phone: count + delivery/pickup icons; wider: first names + total), month totals on top, tap a day to see its orders (photos, English + Arabic names, options, note, money breakdown, WhatsApp / Call / Map, link to the order) and a "To prepare" list when the day has 2+ orders.
+- Days use `requested_at` (delivery/pickup day), falling back to `created_at`. Counts and totals use REVENUE_STATUSES (total = what customers paid); cancelled orders are hidden; pending ones show as a yellow badge and are not counted. So month totals can differ from the Sales tab, which groups by the day the order was placed.
+- The old table is the "List" view (`/orders?view=list`); links with a filter (`?status=`, `?payment=`, `?all=1` ...) still open it. Tips card is under the calendar; its text now says tips are inside Sales totals.
+- `slot.ts` now reads "Pickup window: ..." too (before, pickups showed the raw time, e.g. the 12:00 PM placeholder on promo-code days).
+- Tests: 222 passing. Checked at 390 px and 1366 px with demo data, not with the owner's live login.
