@@ -6,7 +6,7 @@ import { ToastProvider } from "../components/ui";
 import { DataTable } from "../components/DataTable";
 import { format } from "date-fns";
 import { groupByDay } from "../components/OrdersCalendar";
-import { deliverySlot, plainNote } from "../lib/slot";
+import { deliverySlot, plainNote, slotPatch, timeMissing } from "../lib/slot";
 import { ORDERS } from "./fixtures";
 
 vi.mock("../hooks/queries", () => import("./mockQueries"));
@@ -72,6 +72,28 @@ describe("orders calendar", () => {
     const s = { requested_at: at, delivery_instructions: "Pickup window: Time arranged on Instagram on Thu, Dec 24 | Heard about us: Instagram" };
     expect(deliverySlot(s)!.window).toBe("Time arranged on Instagram");
     expect(plainNote(s.delivery_instructions)).toBe("Heard about us: Instagram");
+  });
+});
+
+describe("changing the time of an order", () => {
+  it("rewrites the window text, keeps the customer's notes, and works when there was no window", () => {
+    const when = new Date(2026, 11, 24, 15), ig = "Pickup window: Time arranged on Instagram on Thu, Dec 24 | Heard about us: Other: Google Gemini";
+    expect(timeMissing({ requested_at: when.toISOString(), delivery_instructions: ig })).toBe(true);
+    const p = slotPatch({ delivery_method: "pickup", delivery_instructions: ig }, when);
+    expect(p).toEqual({ requested_at: when.toISOString(), delivery_instructions: "Pickup window: 3:00 PM on Thu, Dec 24 | Heard about us: Other: Google Gemini" });
+    expect(deliverySlot(p)!.window).toBe("3:00 PM"); expect(timeMissing(p)).toBe(false);
+    expect(plainNote(p.delivery_instructions)).toBe("Heard about us: Other: Google Gemini");
+    expect(slotPatch({ delivery_method: "delivery", delivery_instructions: "Promo X | Delivery window: 10:00 AM–11:00 AM on Thu, Dec 24" }, when).delivery_instructions).toBe("Promo X | Delivery window: 3:00 PM on Thu, Dec 24");
+    expect(slotPatch({ delivery_method: "delivery", delivery_instructions: "Ring bell" }, when).delivery_instructions).toBe("Delivery window: 3:00 PM on Thu, Dec 24 | Ring bell");
+  });
+  it("tap the time on the card, tap an hour, save", async () => {
+    auth.session = { user: { id: "u", email: "o@x" } }; auth.isAdmin = true;
+    mount("/orders");
+    const o = ORDERS.find((x) => x.id === "o3")!, d = new Date(o.created_at);
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${format(d, "EEEE, MMMM d")},`) }));
+    fireEvent.click(screen.getAllByRole("button", { name: `Change time for ${o.customer_name}` })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "3 PM" }));
+    expect(screen.getByRole("button", { name: /^Save .* at 3:00 PM$/ })).toBeEnabled();
   });
 });
 

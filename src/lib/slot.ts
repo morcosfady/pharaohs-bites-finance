@@ -19,3 +19,18 @@ export function deliverySlot(o: { requested_at: string | null; delivery_instruct
 export function plainNote(instructions: string | null | undefined): string {
   return (instructions ?? "").replace(TAG, "").trim();
 }
+
+/** The order has a day but no real hour yet ("Time arranged on Instagram" / "in our chat"). */
+export function timeMissing(o: { requested_at: string | null; delivery_instructions?: string | null }): boolean {
+  const s = deliverySlot(o);
+  return !s || !/\d/.test(s.window);
+}
+
+/** What to save when the owner sets a new day and hour: the moment itself, plus the window text
+ *  inside the instructions, so every page, receipt and alert reads the same time. Notes are kept. */
+export function slotPatch(o: { delivery_method: string; delivery_instructions?: string | null }, when: Date): { requested_at: string; delivery_instructions: string } {
+  const tag = `${o.delivery_method === "pickup" ? "Pickup" : "Delivery"} window: ${format(when, "h:mm a")} on ${format(when, "EEE, MMM d")}`;
+  const old = (o.delivery_instructions ?? "").trim(), any = /(?:Delivery|Pickup) window: [^|]*/;
+  const text = any.test(old) ? old.replace(any, old.match(any)![0].endsWith(" ") ? `${tag} ` : tag) : [tag, old].filter(Boolean).join(" | ");
+  return { requested_at: when.toISOString(), delivery_instructions: text };
+}

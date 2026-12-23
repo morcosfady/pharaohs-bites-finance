@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { MessageCircle, MapPin, Printer, Plus, Trash2 } from "lucide-react";
+import { MessageCircle, MapPin, Pencil, Printer, Plus, Trash2 } from "lucide-react";
 import { useOrder, useProducts, useSettings, useWrite, useAudit, useCustomer } from "../hooks/queries";
 import { PageHeader, Badge, Section, Skeleton, ErrorBox, Modal, Field, ConfirmDialog, useToast, EditButton } from "../components/ui";
 import { ORDER_STATUSES, PICKABLE_ORDER_STATUSES, PAYMENT_STATUSES, PAYMENT_METHODS, DELIVERY_PROVIDERS, DELIVERY_STATUSES, CUSTOMER_STATUSES, cls, label } from "../lib/status";
 import { fmt, toCents, fromCents, pct } from "../lib/money";
 import { fmtDateTime } from "../lib/dates";
 import { format } from "date-fns";
-import { deliverySlot, plainNote } from "../lib/slot";
+import { deliverySlot, plainNote, slotPatch, timeMissing } from "../lib/slot";
+import { TimeEditor } from "../components/TimeEditor";
 import { waLink, mapsLink, fillTemplate } from "../lib/whatsapp";
 import { supabase, unwrap } from "../lib/supabase";
 import type { Order, OrderItem, OrderStatus, PaymentMethod, DeliveryProvider, DeliveryStatus, DeliveryRecord } from "../lib/types";
@@ -31,6 +32,7 @@ export function OrderDetailPage() {
   const [refundOpen, setRefundOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [editCust, setEditCust] = useState(false);
+  const [editTime, setEditTime] = useState(false);
   const focusFirst = (id: string) => { const el = document.getElementById(id)?.querySelector<HTMLElement>("input:not([disabled]),select:not([disabled]),textarea:not([disabled])"); el?.focus(); el?.scrollIntoView({ block: "center", behavior: "smooth" }); };
 
   const save = async (fn: () => Promise<unknown>, msg = "Saved") => {
@@ -73,7 +75,7 @@ export function OrderDetailPage() {
         <Badge className={cls(ORDER_STATUSES, o.status)}>{label(ORDER_STATUSES, o.status)}</Badge>
         <Badge className={cls(PAYMENT_STATUSES, o.payment_status)}>{label(PAYMENT_STATUSES, o.payment_status)}</Badge>
         <span className="text-xs text-charcoal/60">Placed {fmtDateTime(o.created_at)} · via {o.source}</span>
-        {(() => { const sl = deliverySlot(o); return sl ? <span className="rounded-full bg-gold/20 px-3 py-1 text-xs font-semibold text-teal-900 ring-1 ring-gold/40">🗓️ {o.delivery_method === "pickup" ? "Pickup" : "Deliver"} {sl.date} · {sl.window}</span> : null; })()}
+        {(() => { const sl = deliverySlot(o); return <button type="button" onClick={() => setEditTime(true)} aria-label="Change day or time" className="flex min-h-11 items-center gap-2 rounded-full bg-gold/20 px-4 text-sm font-semibold text-teal-900 ring-1 ring-gold/40 hover:bg-gold/30">🗓️ {o.delivery_method === "pickup" ? "Pickup" : "Deliver"} {sl ? `${sl.date} · ${timeMissing(o) ? "Set time" : sl.window}` : "Set time"}<Pencil size={14} className="no-print" /></button>; })()}
       </div>
 
       {/* status workflow */}
@@ -206,6 +208,7 @@ export function OrderDetailPage() {
       <PaymentModal open={payOpen} onClose={() => setPayOpen(false)} orderId={o.id} balance={balance} defaultMethod={o.payment_method} onSave={save} />
       <RefundModal open={refundOpen} onClose={() => setRefundOpen(false)} orderId={o.id} maxAmount={toCents(o.amount_paid) - toCents(o.amount_refunded)} payments={o.payments ?? []} onSave={save} />
       <AddProductModal open={addOpen} onClose={() => setAddOpen(false)} orderId={o.id} onSave={save} />
+      <TimeEditor o={o} open={editTime} onClose={() => setEditTime(false)} />
       <EditCustomerModal open={editCust} onClose={() => setEditCust(false)} o={o} onSave={(patch) => upd(patch, "Customer updated")} />
     </div>
   );
@@ -309,9 +312,12 @@ function AddProductModal({ open, onClose, orderId, onSave }: { open: boolean; on
   );
 }
 
+/** Value for a datetime-local box: the owner's own clock, never UTC (saving UTC back used to move the order 6 hours). */
+const localInput = (iso: string | null) => iso ? format(new Date(iso), "yyyy-MM-dd'T'HH:mm") : "";
+
 function EditCustomerModal({ open, onClose, o, onSave }: { open: boolean; onClose: () => void; o: Order; onSave: (patch: Partial<Order>) => void }) {
-  const [f, setF] = useState({ customer_name: o.customer_name, customer_phone: o.customer_phone, address_street: o.address_street, address_apt: o.address_apt, address_city: o.address_city, address_state: o.address_state, address_zip: o.address_zip, delivery_instructions: o.delivery_instructions, delivery_method: o.delivery_method, requested_at: o.requested_at ? o.requested_at.slice(0, 16) : "" });
-  useEffect(() => { if (open) setF({ customer_name: o.customer_name, customer_phone: o.customer_phone, address_street: o.address_street, address_apt: o.address_apt, address_city: o.address_city, address_state: o.address_state, address_zip: o.address_zip, delivery_instructions: o.delivery_instructions, delivery_method: o.delivery_method, requested_at: o.requested_at ? o.requested_at.slice(0, 16) : "" }); }, [open, o]);
+  const [f, setF] = useState({ customer_name: o.customer_name, customer_phone: o.customer_phone, address_street: o.address_street, address_apt: o.address_apt, address_city: o.address_city, address_state: o.address_state, address_zip: o.address_zip, delivery_instructions: o.delivery_instructions, delivery_method: o.delivery_method, requested_at: localInput(o.requested_at) });
+  useEffect(() => { if (open) setF({ customer_name: o.customer_name, customer_phone: o.customer_phone, address_street: o.address_street, address_apt: o.address_apt, address_city: o.address_city, address_state: o.address_state, address_zip: o.address_zip, delivery_instructions: o.delivery_instructions, delivery_method: o.delivery_method, requested_at: localInput(o.requested_at) }); }, [open, o]);
   const u = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   return (
     <Modal open={open} onClose={onClose} title="Edit customer & delivery details" wide>
@@ -326,7 +332,7 @@ function EditCustomerModal({ open, onClose, o, onSave }: { open: boolean; onClos
         <div className="grid grid-cols-2 gap-3"><Field label="State"><input className="input" maxLength={2} value={f.address_state} onChange={u("address_state")} /></Field><Field label="ZIP"><input className="input" value={f.address_zip} onChange={u("address_zip")} /></Field></div>
         <Field label="Delivery instructions" className="sm:col-span-2"><input className="input" value={f.delivery_instructions} onChange={u("delivery_instructions")} /></Field>
       </div>
-      <div className="flex justify-end gap-2"><button className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={() => { onSave({ ...f, requested_at: f.requested_at ? new Date(f.requested_at).toISOString() : null } as Partial<Order>); onClose(); }}>Save</button></div>
+      <div className="flex justify-end gap-2"><button className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={() => { const moved = f.requested_at !== localInput(o.requested_at); onSave({ ...f, requested_at: moved ? (f.requested_at ? new Date(f.requested_at).toISOString() : null) : o.requested_at, ...(moved && f.requested_at ? slotPatch(f, new Date(f.requested_at)) : {}) } as Partial<Order>); onClose(); }}>Save</button></div>
     </Modal>
   );
 }

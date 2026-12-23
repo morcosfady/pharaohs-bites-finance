@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { addDays, addMonths, endOfMonth, format, isSameMonth, parseISO, startOfMonth, startOfWeek } from "date-fns";
-import { ArrowRight, Bike, CalendarDays, ChefHat, ChevronLeft, ChevronRight, Clock, MapPin, MessageCircle, Phone, ShoppingBag, StickyNote } from "lucide-react";
+import { ArrowRight, Bike, CalendarDays, ChefHat, ChevronLeft, ChevronRight, Clock, MapPin, MessageCircle, Pencil, Phone, ShoppingBag, StickyNote } from "lucide-react";
 import type { Order, Product } from "../lib/types";
 import { fmt, toCents, sum } from "../lib/money";
 import { REVENUE_STATUSES } from "../lib/metrics";
 import { ORDER_STATUSES, PAYMENT_STATUSES, cls, label } from "../lib/status";
-import { deliverySlot, plainNote } from "../lib/slot";
+import { deliverySlot, plainNote, timeMissing } from "../lib/slot";
 import { mapsLink, waLink } from "../lib/whatsapp";
 import { Badge } from "./ui";
+import { TimeEditor } from "./TimeEditor";
 
 /** Row colours for the dishes inside an order (the calendar itself does not use them). */
 const DISH = [
@@ -112,12 +113,12 @@ export function OrdersCalendar({ orders, products }: { orders: Order[]; products
         </div>
       </section>
 
-      <div ref={panel} className="scroll-mt-24 xl:sticky xl:top-4"><DayPanel day={day} orders={byDay.get(day) ?? []} dish={dish} /></div>
+      <div ref={panel} className="scroll-mt-24 xl:sticky xl:top-4"><DayPanel day={day} orders={byDay.get(day) ?? []} dish={dish} onMoved={(k) => { setMonth(startOfMonth(parseISO(k))); setDay(k); }} /></div>
     </div>
   );
 }
 
-function DayPanel({ day, orders, dish }: { day: string; orders: Order[]; dish: Map<string, Product> }) {
+function DayPanel({ day, orders, dish, onMoved }: { day: string; orders: Order[]; dish: Map<string, Product>; onMoved: (day: string) => void }) {
   const d = parseISO(day), sales = orders.filter(isSale);
   const prep = useMemo(() => {
     const m = new Map<string, { name: string; ar: string; img: string; qty: number }>();
@@ -145,12 +146,13 @@ function DayPanel({ day, orders, dish }: { day: string; orders: Order[]; dish: M
             </li>))}</ul>
         </div>
       )}
-      {orders.map((o) => <OrderCard key={o.id} o={o} dish={dish} />)}
+      {orders.map((o) => <OrderCard key={o.id} o={o} dish={dish} onMoved={onMoved} />)}
     </section>
   );
 }
 
-function OrderCard({ o, dish }: { o: Order; dish: Map<string, Product> }) {
+function OrderCard({ o, dish, onMoved }: { o: Order; dish: Map<string, Product>; onMoved: (day: string) => void }) {
+  const [editTime, setEditTime] = useState(false), noTime = timeMissing(o);
   const delivery = o.delivery_method === "delivery", slot = deliverySlot(o), note = plainNote(o.delivery_instructions);
   const address = [o.address_street, o.address_apt, o.address_city, o.address_state, o.address_zip].filter(Boolean).join(", ");
   const money = [
@@ -164,7 +166,10 @@ function OrderCard({ o, dish }: { o: Order; dish: Map<string, Product> }) {
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-sm font-medium">{delivery ? <Bike size={17} /> : <ShoppingBag size={16} />}{delivery ? "Delivery" : "Pickup"}</p>
           <h3 className="truncate text-2xl font-semibold leading-tight">{o.customer_name}</h3>
-          {slot && <p className="mt-0.5 flex items-center gap-1.5 text-sm"><Clock size={14} className="shrink-0" />{slot.window}</p>}
+          <button type="button" onClick={() => setEditTime(true)} aria-label={`Change time for ${o.customer_name}`}
+            className={`mt-1.5 flex min-h-11 items-center gap-2 rounded-xl px-3 text-base font-semibold ${noTime ? "bg-amber-300 text-charcoal" : "bg-white/20 text-white hover:bg-white/30"}`}>
+            <Clock size={17} className="shrink-0" />{noTime ? "Set time" : slot!.window}<Pencil size={15} className="shrink-0 opacity-80" />
+          </button>
         </div>
         <div className="shrink-0 text-right"><p className="text-2xl font-bold">{fmt(toCents(o.total))}</p><p className="font-mono text-xs">{o.order_number}</p></div>
       </header>
@@ -197,6 +202,7 @@ function OrderCard({ o, dish }: { o: Order; dish: Map<string, Product> }) {
           <a className={act} style={{ background: "#7E22CE" }} href={`tel:${o.customer_phone}`}><Phone size={16} />Call</a>
           {delivery && <a className={act} style={{ background: "#1D4ED8" }} href={mapsLink({ street: o.address_street, apt: o.address_apt, city: o.address_city, state: o.address_state, zip: o.address_zip })} target="_blank" rel="noopener"><MapPin size={16} />Map</a>}
         </div>
+        <TimeEditor o={o} open={editTime} onClose={() => setEditTime(false)} onSaved={onMoved} />
         <Link to={`/orders/${o.id}`} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-teal-900 text-sm font-medium text-white">Open or edit order <ArrowRight size={16} /></Link>
       </div>
     </article>
