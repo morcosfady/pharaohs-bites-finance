@@ -659,3 +659,10 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 
 ## 2026-12-23: passcode wording
 - create-order refusal text for the blocked (blue) days now says "passcode" (was promo code). Live: create-order v127, pinned at commit 3220353. Rules unchanged.
+
+## 2026-12-23: change the time of an order from its card
+- Orders calendar: the clock line on every order card is a button (yellow "Set time" when only the day is known). It opens `src/components/TimeEditor.tsx`: day, hour chips, other time, Save. Same button at the top of the order page.
+- Saves `requested_at` and rewrites the "Pickup/Delivery window: ..." text in `delivery_instructions` with `slotPatch()` in `src/lib/slot.ts`; the customer's notes stay. A range (10:00 to 11:00) becomes one single time after saving. The calendar jumps to the new day.
+- It does NOT message the customer.
+- Fixed: "Edit customer & address" showed the time in UTC and saved it as local, so each save could move an order 6 hours. It now shows local time and also updates the window text.
+- Live. Tested in the demo at 400 px; not yet saved on a real order.
