@@ -110,8 +110,7 @@ export function OrdersPage() {
       <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 shadow-sm sm:inline-grid" role="group" aria-label="View">
         {([["calendar", "Calendar", CalendarDays], ["list", "List", List]] as const).map(([v, name, I]) => (
           <button key={v} aria-pressed={view === v} onClick={() => setSp(v === "list" ? { view: "list" } : {}, { replace: true })}
-            className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold transition ${view === v ? "text-white shadow" : "text-teal-900 hover:bg-ivory-50"}`}
-            style={view === v ? { background: "linear-gradient(110deg,#6D28D9,#BE185D)" } : undefined}><I size={18} />{name}</button>))}
+            className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold transition ${view === v ? "bg-teal-800 text-white shadow" : "text-teal-900 hover:bg-ivory-50"}`}><I size={18} />{name}</button>))}
       </div>
       {view === "calendar" ? <>
         {orders.error && <ErrorBox error={orders.error} />}
