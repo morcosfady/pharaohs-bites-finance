@@ -651,3 +651,8 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 
 ## 2026-12-22: "plant-based" replaced by "meatless"
 - products table: 8 rows renamed / re-described to match the website (slugs, prices, costs, name_ar unchanged). Old orders keep the old name in order_items. Menu page row now reads "With savory meatless filling". Details: website HANDOFF.md section 38.
+
+## 2026-12-23: Sales by Dish vs Home
+- Owner asked why the two pages show different sales. Both were right: Sales by Dish = dishes only; Home = everything customers paid (dishes + delivery + tax + tips). Checked in the DB on Dec 23: 1,901.00 + 229.00 + 112.79 + 147.41 = 2,390.20 (31 orders).
+- Sales by Dish headline renamed "Dish sales" (was "Total sales"), note reworded, new card "How this matches Home" (`sales-bridge` in Sales.tsx, uses computeKpis; shows a refunds line only when needed). No calculation changed. 222 tests pass.
+- Expenses page "Am I making money?" Sales is a third definition: dishes + delivery (no tax or tips), used for profit.
