@@ -99,7 +99,7 @@ ${foodInfo}<tr><td align="center" style="padding:20px 28px 26px;color:#b9a880;fo
 // Arabic dish names (same as the website menu) for the owner alert.
 const AR_NAMES: Record<string, string> = {
   "feteer-meshaltet": "فطير مشلتت",
-  "feteer-beef": "فطير محشي لحمة",
+  "feteer-beef": "فطير محشي بالموتزاريلا والخضار",
   "pharaohs-rolls": "رول الفراعنة",
   "macarona-bechamel": "صينية مكرونة بشاميل",
   "goulash-beef": "صينية جلاش باللحمة",
