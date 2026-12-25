@@ -680,3 +680,10 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Live: stripe-webhook v80, create-checkout v88, create-order v130 (pinned at fe0be9d). All start correctly; the next real order will show it.
 - The description still says "meatless filling": keep it (the dish must not read as real meat).
 - Kitchen Arabic still saying "باللحمة" / "لحم": goulash-beef, wara2-3enab-stuffed, kromb-stuffed, meatballs-spaghetti. Offered to the owner, not changed.
+
+## 2026-12-25: Kitchen Calendar sets blue and red days
+- Owner taps a day: 1 = blue (passcode), 2 = red (closed), 3 = open. Shows at once; saves run one after the other, so quick taps count (`src/pages/KitchenCalendar.tsx`).
+- Table `closed_days` got `kind` ('closed' | 'passcode'), migration 0092 (applied live). No row = open. Anon may read `day` + `kind`, never `reason`.
+- `create-order` v131 (pinned at 78c3345) reads the kind: blue needs the passcode (`DAY_PASSCODE`), red is refused even with it. Pickup is allowed on weekends only on blue days. No dates are hard-coded any more.
+- **Changing the passcode:** `DAY_PASSCODE` in create-order and `DM_CODE` in the website's main.js must match. A phone that entered it once stays unlocked (localStorage `nb:dmCode`), so also change that key name when the word changes.
+- Live and checked: server answers for blue / red / open, taps in the demo at 400 px, website calendar. Dec 26 and 27 are blue. The owner has not tapped on the live dashboard yet.
