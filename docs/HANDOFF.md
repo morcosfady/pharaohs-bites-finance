@@ -687,3 +687,4 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - `create-order` v131 (pinned at 78c3345) reads the kind: blue needs the passcode (`DAY_PASSCODE`), red is refused even with it. Pickup is allowed on weekends only on blue days. No dates are hard-coded any more.
 - **Changing the passcode:** `DAY_PASSCODE` in create-order and `DM_CODE` in the website's main.js must match. A phone that entered it once stays unlocked (localStorage `nb:dmCode`), so also change that key name when the word changes.
 - Live and checked: server answers for blue / red / open, taps in the demo at 400 px, website calendar. Dec 26 and 27 are blue. The owner has not tapped on the live dashboard yet.
+- **Open:** a leftover test day, Mar 16, 2027, is red (note "claude test"). The delete needs the owner to confirm; or he taps it once in the calendar to open it.
