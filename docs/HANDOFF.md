@@ -673,3 +673,8 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Live: stripe-webhook v78, create-checkout v86, create-order v128 (pinned at 41cce87). All three start correctly; no new receipt has been sent yet to confirm by eye.
 - Pickup orders paid from Dec 12 to Dec 23 got the old address in the email. Still to come: PB-2026-00180 (Thu Dec 24, 2 PM); owner should message that customer.
 - Delivery distance still starts from `KITCHEN_LAT` / `KITCHEN_LON`, on purpose.
+
+## 2026-12-25: Arabic name of the stuffed feteer
+- Was "فطير محشي لحمة" (says meat). Now "فطير محشي بالموتزاريلا والخضار", same as the website. Changed in `AR_NAMES` (`supabase/functions/_shared/notify.ts`, Telegram alert) and in `products.name_ar` (dashboard cards, Sales, Menu).
+- Live: stripe-webhook v79, create-checkout v87, create-order v129 (pinned at 72f7eb6). All start correctly; the next real order will show it.
+- Still saying "باللحمة" / "لحم" in the kitchen names (`AR_NAMES`): goulash-beef, wara2-3enab-stuffed, kromb-stuffed, meatballs-spaghetti. Offered to the owner, not changed.
