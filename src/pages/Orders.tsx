@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Plus, Bike, CalendarDays, List } from "lucide-react";
 import { OrdersCalendar } from "../components/OrdersCalendar";
+import { UnfinishedCheckouts } from "../components/UnfinishedCheckouts";
 import { DataTable, type Column } from "../components/DataTable";
 import { PageHeader, Badge, Skeleton, ErrorBox, Modal, Field, useToast, EmptyState, EditButton } from "../components/ui";
 import { DateRangeBar, useDateRange } from "../components/DateRangeBar";
@@ -140,6 +141,7 @@ export function OrdersPage() {
           empty={<EmptyState title="No orders match" hint="Website orders appear here the moment a customer places an order. Try widening the date range." action={<Link to="/orders?all=1" className="btn-ghost btn-sm">Show all orders</Link>} />} />
       )}
       </>}
+      <UnfinishedCheckouts />
       <NewOrderModal open={newOpen} onClose={() => setNewOpen(false)} />
     </div>
   );

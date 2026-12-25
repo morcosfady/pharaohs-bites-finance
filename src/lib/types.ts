@@ -175,6 +175,8 @@ export interface OrderFinancial {
   /** migration 0080: tax detail (cents) and the driver tip. Tips are NOT in net_product_sales or delivery_revenue. */
   taxable_subtotal_cents: number; item_tax_cents: number; delivery_tax_cents: number; tax_cents: number; tax_rate_applied: Num;
   tip_cents: number; tip_percent: number | null; tip_type: TipType; tip_paid_out: boolean; tip_paid_out_at: string | null; delivery_fee: Num;
+  /** migration 0093 */
+  source?: "website" | "manual" | "import";
 }
 
 /** Row of the product_sales view */

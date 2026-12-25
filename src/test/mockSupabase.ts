@@ -107,7 +107,7 @@ function viewOrderFinancials(): Row[] {
     const d = store.delivery_records.find((x) => x.order_id === o.id);
     const delivRev = o.delivery_fee_customer_paid ? n(o.delivery_fee) : 0;
     const net = n(o.subtotal) - n(o.discount);
-    return { id: o.id, order_number: o.order_number, created_at: o.created_at, completed_at: o.completed_at, status: o.status, payment_status: o.payment_status, payment_method: o.payment_method, delivery_method: o.delivery_method, customer_id: o.customer_id, customer_name: o.customer_name, customer_phone: o.customer_phone,
+    return { id: o.id, source: o.source, order_number: o.order_number, created_at: o.created_at, completed_at: o.completed_at, status: o.status, payment_status: o.payment_status, payment_method: o.payment_method, delivery_method: o.delivery_method, customer_id: o.customer_id, customer_name: o.customer_name, customer_phone: o.customer_phone,
       gross_product_revenue: o.subtotal, discount: o.discount, net_product_sales: r2(net), delivery_revenue: delivRev, tax_amount: o.tax_amount, total: o.total, amount_paid: o.amount_paid, amount_refunded: o.amount_refunded,
       balance_due: r2(n(o.total) - n(o.amount_paid) + n(o.amount_refunded)), cogs: r2(cogs), packaging_cost: r2(items.reduce((s, i) => s + n(i.quantity) * n(i.unit_packaging_cost), 0)), labor_cost: r2(items.reduce((s, i) => s + n(i.quantity) * n(i.unit_labor_cost), 0)),
       delivery_cost: n(d?.actual_cost), items_count: items.reduce((s, i) => s + n(i.quantity), 0), gross_profit: r2(net - cogs), contribution_profit: r2(net + delivRev - cogs - n(d?.actual_cost)), deleted_at: o.deleted_at,

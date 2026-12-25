@@ -37,6 +37,8 @@ const key = (d: Date) => format(d, "yyyy-MM-dd");
 /** The day an order is FOR (delivery or pickup day), not the day it was placed. */
 export function orderDay(o: Pick<Order, "requested_at" | "created_at">): string { return key(parseISO(o.requested_at ?? o.created_at)); }
 const isSale = (o: Order) => REVENUE_STATUSES.includes(o.status);
+/** What the customer really paid (refunds taken off), so "paid" is never the total of an order still waiting for money. */
+const received = (o: Order) => toCents(o.amount_paid) - toCents(o.amount_refunded);
 
 /** Orders by day, earliest first, without cancelled ones. */
 export function groupByDay(orders: Order[]): Map<string, Order[]> {
@@ -77,7 +79,7 @@ export function OrdersCalendar({ orders, products }: { orders: Order[]; products
           <h2 className="font-display text-2xl font-semibold text-teal-900">{format(month, "MMMM yyyy")}</h2>
           <button className={arrow} onClick={() => setMonth(addMonths(month, 1))} aria-label="Next month"><ChevronRight size={22} /></button>
         </div>
-        <p className="px-3 pb-2 text-center text-sm text-charcoal/70"><b className="text-charcoal">{inMonth.length}</b> orders · <b className="text-charcoal">{fmt(sum(inMonth.map((o) => toCents(o.total))))}</b> paid</p>
+        <p className="px-3 pb-2 text-center text-sm text-charcoal/70"><b className="text-charcoal">{inMonth.length}</b> orders · <b className="text-charcoal">{fmt(sum(inMonth.map(received)))}</b> paid</p>
 
         <div className="px-2 pb-3 sm:px-4">
           <div className="grid grid-cols-7 gap-1">{NAMES.map((n) => <div key={n} className="py-1 text-center text-xs font-medium text-charcoal/60">{n}</div>)}</div>
@@ -133,7 +135,7 @@ function DayPanel({ day, orders, dish, onMoved }: { day: string; orders: Order[]
     <section aria-label="Orders of the day" className="space-y-3">
       <div className="rounded-2xl bg-teal-800 px-5 py-3 text-white">
         <h2 className="font-display text-2xl font-semibold leading-tight">{format(d, "EEEE, MMM d")}</h2>
-        <p className="text-sm">{sales.length ? <>{sales.length} order{sales.length === 1 ? "" : "s"} · <b>{fmt(sum(sales.map((o) => toCents(o.total))))}</b> paid by customers</> : "No confirmed orders"}</p>
+        <p className="text-sm">{sales.length ? <>{sales.length} order{sales.length === 1 ? "" : "s"} · <b>{fmt(sum(sales.map(received)))}</b> paid by customers</> : "No confirmed orders"}</p>
       </div>
       {!orders.length && <div className="card flex flex-col items-center gap-2 px-6 py-8 text-center text-charcoal/70"><CalendarDays size={30} /><p className="text-sm">Nothing on this day. Tap a coloured day to see its orders.</p></div>}
       {orders.length > 1 && prep.length > 0 && (

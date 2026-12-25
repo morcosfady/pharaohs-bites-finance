@@ -17,6 +17,7 @@ export function useAllOrderFinancials() { return ok(F.FIN); }
 export function useProductSales(range: DateRange) { return ok(F.SALES.filter((o) => inRange(o.created_at, range))); }
 export function useProductSalesFor(id?: string) { return ok(F.SALES.filter((s) => s.product_id === id)); }
 export function useOrders() { return ok(F.ORDERS); }
+export function useUnfinishedCheckouts() { return ok(F.ORDERS); }
 export function useOrder(id?: string) { return ok(F.ORDERS.find((o) => o.id === id) ?? F.ORDERS[0]); }
 export function useAudit() { return ok([]); }
 export function useCustomers() { return ok(F.CUSTOMERS); }

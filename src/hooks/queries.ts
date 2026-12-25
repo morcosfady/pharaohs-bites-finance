@@ -10,7 +10,10 @@ import type {
 import { toInputDate, type DateRange } from "../lib/dates";
 import type { DeliveryOrder } from "../lib/deliveryProfit";
 import type { MarketingExpense } from "../lib/marketing";
-import type { Bill, BudgetRow } from "../lib/bills";
+import type { Bill, BudgetRow } from "../lib/bills";
+import { isUnfinishedCheckout } from "../lib/unfinished";
+
+const realOnly = <T extends { source?: string | null; status: string; payment_status: string }>(rows: T[]) => rows.filter((o) => !isUnfinishedCheckout(o));
 
 const iso = (d: Date) => d.toISOString();
 
@@ -44,11 +47,11 @@ export function useRecipes(productId: string | undefined) {
 /** Orders in a date range (financial view) — the backbone of every KPI. */
 export function useOrderFinancials(range: DateRange) {
   return useQuery({ queryKey: ["order_financials", iso(range.from), iso(range.to)], queryFn: async () =>
-    unwrap(await supabase.from("order_financials").select("*").is("deleted_at", null).gte("created_at", iso(range.from)).lte("created_at", iso(range.to)).order("created_at", { ascending: false })) as OrderFinancial[] });
+    unwrap(await supabase.from("order_financials").select("*").is("deleted_at", null).gte("created_at", iso(range.from)).lte("created_at", iso(range.to)).order("created_at", { ascending: false })) as OrderFinancial[], select: realOnly });
 }
 export function useAllOrderFinancials() {
   return useQuery({ queryKey: ["order_financials", "all"], queryFn: async () =>
-    unwrap(await supabase.from("order_financials").select("*").is("deleted_at", null).order("created_at", { ascending: false }).limit(5000)) as OrderFinancial[] });
+    unwrap(await supabase.from("order_financials").select("*").is("deleted_at", null).order("created_at", { ascending: false }).limit(5000)) as OrderFinancial[], select: realOnly });
 }
 export function useProductSales(range: DateRange) {
   return useQuery({ queryKey: ["product_sales", iso(range.from), iso(range.to)], queryFn: async () =>
@@ -59,10 +62,14 @@ export function useProductSalesFor(productId: string | undefined) {
     unwrap(await supabase.from("product_sales").select("*").eq("product_id", productId!).order("created_at", { ascending: false })) as ProductSale[] });
 }
 
+const ordersQuery = (limit = 2000) => ({ queryKey: ["orders", limit], queryFn: async () =>
+  unwrap(await supabase.from("orders").select("*, order_items(*), delivery_records(*)").is("deleted_at", null).order("created_at", { ascending: false }).limit(limit)) as Order[] });
+/** Real orders only: website checkouts that were never paid are left out (see lib/unfinished). */
 export function useOrders(opts: { limit?: number } = {}) {
-  return useQuery({ queryKey: ["orders", opts.limit ?? 2000], queryFn: async () =>
-    unwrap(await supabase.from("orders").select("*, order_items(*), delivery_records(*)").is("deleted_at", null).order("created_at", { ascending: false }).limit(opts.limit ?? 2000)) as Order[] });
+  return useQuery({ ...ordersQuery(opts.limit), select: realOnly });
 }
+/** Everything, unpaid checkouts included: only for the "Started but did not pay" list. */
+export function useUnfinishedCheckouts() { return useQuery(ordersQuery()); }
 export function useOrder(id: string | undefined) {
   return useQuery({ enabled: !!id, queryKey: ["order", id], queryFn: async () =>
     unwrap(await supabase.from("orders").select("*, order_items(*), payments(*), refunds(*), delivery_records(*), order_status_history(*)").eq("id", id!).single()) as Order });
