@@ -14,7 +14,7 @@ vi.mock("../hooks/queries", () => import("./mockQueries"));
 // auth is controlled per test
 const auth = { loading: false, session: null as null | { user: { id: string; email: string } }, isAdmin: null as boolean | null, adminName: "", signIn: vi.fn(async () => null as string | null), signOut: vi.fn(async () => {}) };
 vi.mock("../hooks/useAuth", () => ({ useAuth: () => auth, AuthProvider: ({ children }: { children: React.ReactNode }) => children }));
-vi.mock("../lib/supabase", () => ({ isConfigured: true, supabase: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }), auth: {}, channel: () => ({ on: () => ({ subscribe: () => ({}) }) }), removeChannel: () => {} }, unwrap: (r: { data: unknown }) => r.data, BUSINESS_WHATSAPP: "17879684078" }));
+vi.mock("../lib/supabase", () => ({ isConfigured: true, supabase: { from: () => ({ select: () => ({ order: async () => ({ data: [], error: null }), eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }), auth: {}, channel: () => ({ on: () => ({ subscribe: () => ({}) }) }), removeChannel: () => {} }, unwrap: (r: { data: unknown }) => r.data, BUSINESS_WHATSAPP: "17879684078" }));
 
 import App from "../App";
 
@@ -51,6 +51,20 @@ describe("authentication guard", () => {
     mount("/orders?all=1");
     expect(await screen.findByRole("heading", { name: "Orders" })).toBeInTheDocument();
     expect(screen.getAllByText("PB-2026-00001").length).toBeGreaterThan(0);
+  });
+});
+
+describe("kitchen calendar", () => {
+  it("one tap is blue, two are red, three open the day again, even when tapped quickly", async () => {
+    auth.session = { user: { id: "u", email: "o@x" } }; auth.isAdmin = true;
+    mount("/calendar");
+    fireEvent.click(await screen.findByRole("button", { name: "Next month" }));
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1); d.setDate(15);
+    const day = () => screen.getByRole("button", { name: new RegExp(`^${format(d, "EEEE, MMMM d")},`) });
+    expect(day()).toHaveAccessibleName(/, open$/);
+    fireEvent.click(day()); expect(day()).toHaveAccessibleName(/, passcode needed$/);
+    fireEvent.click(day()); expect(day()).toHaveAccessibleName(/, closed$/);
+    fireEvent.click(day()); expect(day()).toHaveAccessibleName(/, open$/);
   });
 });
 

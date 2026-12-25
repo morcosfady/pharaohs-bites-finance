@@ -152,13 +152,6 @@ Deno.serve(async (req) => {
   const dateProblem = deliveryDateProblem(requestedDate);
   if (dateProblem) return json({ ok: false, error: dateProblem }, 400, headers);
   const requestedAt: string = requestedDate.toISOString();
-  // Pickup is Monday to Friday only; Saturday and Sunday are delivery only,
-  // except special weekend days the owner opened for pickup (keep in sync with SPECIAL_DAYS in the website's main.js).
-  const WEEKEND_PICKUP_DAYS = new Set(["2026-12-19", "2026-12-26", "2026-12-27"]);
-  if (isPickup && !WEEKEND_PICKUP_DAYS.has(dayIn(KITCHEN_TZ, requestedDate))) {
-    const wd = new Date(dayIn(KITCHEN_TZ, requestedDate) + "T12:00:00Z").getUTCDay();
-    if (wd === 0 || wd === 6) return json({ ok: false, error: "Pickup is not available on Saturday or Sunday. Please choose delivery or a weekday." }, 400, headers);
-  }
   // The tip: shape is checked here, amount is recomputed from the server's own subtotal in priceBasket.
   if (body.tip != null && (typeof body.tip !== "object" || Array.isArray(body.tip))) return json({ ok: false, error: "invalid tip" }, 400, headers);
   if (body.expected_total_cents != null && !Number.isInteger(body.expected_total_cents)) return json({ ok: false, error: "invalid expected total" }, 400, headers);
@@ -191,15 +184,20 @@ Deno.serve(async (req) => {
   });
 
   // ---- days the owner switched off in the Kitchen Calendar ---------------------------------
-  const { data: closedRow, error: closedErr } = await supabase.from("closed_days").select("day").eq("day", dayIn(KITCHEN_TZ, requestedDate)).maybeSingle();
-  if (closedErr) console.error("closed_days read failed", closedErr.message);
-  // Closed days that open with the code we send in Instagram DMs (owner rule 2026-12-22; keep in sync with DM_ONLY_DAYS in the website's main.js).
-  const CODE_DAYS: Record<string, string> = { "2026-12-23": "merrychristmas", "2026-12-24": "merrychristmas", "2026-12-25": "merrychristmas", "2026-12-26": "merrychristmas", "2026-12-27": "merrychristmas" };
+  // The owner sets each day in the dashboard: no row = open, 'closed' = red (nobody), 'passcode' = blue
+  // (only with the code we send in our Instagram / WhatsApp chats; keep DAY_PASSCODE equal to DM_CODE in the website's main.js).
+  const DAY_PASSCODE = "merrychristmas";
+  const orderDay = dayIn(KITCHEN_TZ, requestedDate);
+  const { data: dayRow, error: dayErr } = await supabase.from("closed_days").select("kind").eq("day", orderDay).maybeSingle();
+  if (dayErr) console.error("closed_days read failed", dayErr.message);
   const dayCode = typeof body.day_code === "string" ? body.day_code.toLowerCase().replace(/[^a-z]/g, "") : "";
-  const codeOpens = !!CODE_DAYS[dayIn(KITCHEN_TZ, requestedDate)] && dayCode === CODE_DAYS[dayIn(KITCHEN_TZ, requestedDate)];
-  // Code days need the code whether or not the owner closed them.
-  if (CODE_DAYS[dayIn(KITCHEN_TZ, requestedDate)] && !codeOpens) return json({ ok: false, error: "This day needs a passcode. Message us on Instagram or WhatsApp to get it." }, 400, headers);
-  if (closedRow && !codeOpens) return json({ ok: false, error: "That day is fully booked. Please pick another date." }, 400, headers);
+  if (dayRow?.kind === "passcode" && dayCode !== DAY_PASSCODE) return json({ ok: false, error: "This day needs a passcode. Message us on Instagram or WhatsApp to get it." }, 400, headers);
+  if (dayRow && dayRow.kind !== "passcode") return json({ ok: false, error: "That day is fully booked. Please pick another date." }, 400, headers);
+  // Pickup is Monday to Friday only, except on passcode days (the time is agreed in our chat).
+  if (isPickup && dayRow?.kind !== "passcode") {
+    const wd = new Date(orderDay + "T12:00:00Z").getUTCDay();
+    if (wd === 0 || wd === 6) return json({ ok: false, error: "Pickup is not available on Saturday or Sunday. Please choose delivery or a weekday." }, 400, headers);
+  }
 
   // ---- combo choices: checked against combo_slots, then written as the readable options line --------
   const { data: slotRows, error: slotErr } = await supabase.from("combo_slots").select("*").in("combo_slug", [...new Set(items.map((i) => i.slug))]);
