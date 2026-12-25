@@ -688,3 +688,12 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - **Changing the passcode:** `DAY_PASSCODE` in create-order and `DM_CODE` in the website's main.js must match. A phone that entered it once stays unlocked (localStorage `nb:dmCode`), so also change that key name when the word changes.
 - Live and checked: server answers for blue / red / open, taps in the demo at 400 px, website calendar. Dec 26 and 27 are blue. The owner has not tapped on the live dashboard yet.
 - **Open:** a leftover test day, Mar 16, 2027, is red (note "claude test"). The delete needs the owner to confirm; or he taps it once in the calendar to open it.
+
+## 2026-12-25: unpaid checkouts no longer count as orders
+- Bug: the website saves a row the moment a customer reaches the card page. A customer left without paying (00183) and paid two minutes later (00184), so the dashboard showed 2 orders. Also wrong because of it: Kitchen Calendar count, driver tips (+$3.50), the Orders badge and bell, Home pending count, and that customer's orders / lifetime / balance.
+- Fix at the source: `useOrders`, `useOrderFinancials` and `useAllOrderFinancials` drop website rows that are pending + unpaid (`src/lib/unfinished.ts`). View `order_financials` got a `source` column (migration 0093, applied). Manual pending orders still show. When the card goes through, the order turns confirmed and appears by itself.
+- New box on the Orders tab, "Started but did not pay": only customers who did not come back and pay (last 14 days, older than 30 minutes). Hidden when empty.
+- Calendar "paid" now adds what was really received (paid minus refunds), not the order total.
+- Customer name corrected in `customers` for 00184 (it had kept the typo of the unpaid try). The row 00183 was left in the database.
+- **Any SQL that lists orders (labels, weekly picture, counts) must skip these too: use status = 'confirmed', not only "not cancelled".**
+- Live, checked on the owner's signed-in dashboard against SQL: December 21 orders, $1,956.82, 13 delivery + 8 pickup; Dec 26 = 2 orders, $151.45; tips this month $119.43.
