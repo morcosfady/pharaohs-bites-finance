@@ -697,3 +697,7 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Customer name corrected in `customers` for 00184 (it had kept the typo of the unpaid try). The row 00183 was left in the database.
 - **Any SQL that lists orders (labels, weekly picture, counts) must skip these too: use status = 'confirmed', not only "not cancelled".**
 - Live, checked on the owner's signed-in dashboard against SQL: December 21 orders, $1,956.82, 13 delivery + 8 pickup; Dec 26 = 2 orders, $151.45; tips this month $119.43.
+
+## 2026-12-26: no kitchen cost for unpaid checkouts
+- Left over from the Dec 25 fix: the unpaid checkout 00183 also had an automatic "Kitchen" cost expense ($14.53). `sync_order_cost_expense` now skips website rows that are pending + unpaid (migration 0094, applied live) and that row was hidden. Paid orders keep their cost; an unpaid checkout gets it when it is paid.
+- These auto costs were never part of the main expense or profit totals.
