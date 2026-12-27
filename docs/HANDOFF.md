@@ -701,3 +701,8 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 ## 2026-12-26: no kitchen cost for unpaid checkouts
 - Left over from the Dec 25 fix: the unpaid checkout 00183 also had an automatic "Kitchen" cost expense ($14.53). `sync_order_cost_expense` now skips website rows that are pending + unpaid (migration 0094, applied live) and that row was hidden. Paid orders keep their cost; an unpaid checkout gets it when it is paid.
 - These auto costs were never part of the main expense or profit totals.
+
+## 2026-12-27: five missing delivery trips added to Mileage
+- Orders 00156, 00158, 00159, 00160, 00164 (Nov 3 to Dec 5) had no mileage trip, most likely because they were confirmed before the mileage rule accepted status "confirmed". Added with `sync_delivery_mileage` (71.0 miles round trip). Every confirmed delivery with a distance now has a trip.
+- Orders in the owner's own building have 0 miles, so no trip, on purpose.
+- Open: store trips (Costco, Walmart, Restaurant Depot...) were never logged. Several orders on one day are counted as separate round trips (Dec 12, 20, 26): combine them in the Mileage tab if it was one drive. Miles are estimates, not odometer. Trip 00140 is dated Oct 19 (day it was marked completed), the order was for Oct 5.
