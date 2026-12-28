@@ -716,3 +716,7 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Owner no longer wants the "Copy: Pharaoh's Bites order ..." email. Removed from `_shared/notify.ts` (this replaces the Dec 19 note; `RECEIPT_CC` is no longer read). The customer still gets the receipt, the owner still gets the Telegram alert.
 - Live from commit 3851b50: create-order v132, stripe-webhook v81, create-checkout v89. All three answer to an empty test request. Not yet seen with a real paid order.
 - If a customer receipt fails to send, it only shows in the function logs.
+
+## 2026-12-28: website, no exact miles in "Delivery fees by distance"
+- Owner: customers should not see their exact miles in that box. The box title now shows only the price (e.g. $12.00); the right zone is still highlighted. `highlightZone()` in the website's main.js, `main.js?v=172`, live.
+- Exact miles still show in: the Delivery line of the order total ("Delivery (10.2 mi)"), the WhatsApp order message and the customer's email receipt. Asked the owner, not changed.
