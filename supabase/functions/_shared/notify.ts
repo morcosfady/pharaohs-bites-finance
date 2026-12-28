@@ -155,8 +155,6 @@ export function arOptions(opts: string): string {
 }
 const arLine = (slug: string, opts: string) => { const o = arOptions(opts); return `${AR_NAMES[slug]}${o ? ` (${o})` : ""}`; };
 
-// The business inbox gets a copy of every customer receipt (owner, Dec 19). RECEIPT_CC overrides it; "none" turns it off.
-const RECEIPT_COPY_TO = "pharaohsbites.dallas@gmail.com";
 const clean = (e: string) => (e ?? "").replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\s]/g, "");
 
 async function relay(to: string, subject: string, html: string): Promise<string> {
@@ -171,7 +169,7 @@ async function relay(to: string, subject: string, html: string): Promise<string>
   return "";
 }
 
-/** Customer receipt, plus the same receipt as a copy to the business inbox. Returns "" when all went out. */
+/** Customer receipt only (owner stopped the copy to the business inbox, Dec 28). Returns "" when it went out. */
 export async function sendReceipt(orderNumber: string, info: OrderInfo, lines: Array<{ qty: number; name: string; options: string; slug: string }>, subtotal: number, total: number, m?: OrderMoney): Promise<string> {
   const to = clean(info.email); // strip invisible marks (e.g. U+200F from an Arabic keyboard) so the address is deliverable
   const html = receiptHtml(orderNumber, { ...info, email: to }, lines, subtotal, total, m);
@@ -180,15 +178,10 @@ export async function sendReceipt(orderNumber: string, info: OrderInfo, lines: A
     const r = await relay(to, `Your Pharaoh's Bites order ${orderNumber}`, html);
     if (r) out.push(r);
   }
-  const cc = clean(Deno.env.get("RECEIPT_CC") ?? RECEIPT_COPY_TO);
-  if (cc && cc !== "none" && cc.toLowerCase() !== to.toLowerCase()) {
-    const r = await relay(cc, `Copy: Pharaoh's Bites order ${orderNumber} (receipt sent to ${to || "no email"})`, html);
-    if (r) out.push("copy " + r);
-  }
   return out.join("; ");
 }
 
-/** Sends the receipt again for a saved order (customer + business copy), rebuilt from the database. */
+/** Sends the receipt again for a saved order (customer only), rebuilt from the database. */
 export async function resendReceipt(supabase: ReturnType<typeof createClient>, orderNumber: string): Promise<string> {
   const { data: o } = await supabase.from("orders").select("id, customer_name, customer_phone, customer_email, address_street, address_apt, address_city, address_state, address_zip, delivery_method, delivery_instructions, requested_at, delivery_fee, delivery_miles, discount, promo_code").eq("order_number", orderNumber).maybeSingle();
   if (!o) return "order not found";
