@@ -711,3 +711,8 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Owner: 7am wakes him up. Cron job `weekly-summary` now runs Mondays at 15:00 and 16:00 UTC, and its command only sends when it is 10am in Chicago, so it stays 10am in summer and winter. Changed live in the database (not in a migration, the command embeds the secret).
 - The command also skips Dec 28, 2026, because that week's message had already gone out at 7am. First 10am message: Monday Jan 4, 2027.
 - Manual run: the stored command does nothing outside 10am. Remove its `where ...` part to send at another time.
+
+## 2026-12-28: no more receipt copies to the business inbox
+- Owner no longer wants the "Copy: Pharaoh's Bites order ..." email. Removed from `_shared/notify.ts` (this replaces the Dec 19 note; `RECEIPT_CC` is no longer read). The customer still gets the receipt, the owner still gets the Telegram alert.
+- Live from commit 3851b50: create-order v132, stripe-webhook v81, create-checkout v89. All three answer to an empty test request. Not yet seen with a real paid order.
+- If a customer receipt fails to send, it only shows in the function logs.
