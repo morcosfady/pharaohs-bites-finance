@@ -706,3 +706,8 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Orders 00156, 00158, 00159, 00160, 00164 (Nov 3 to Dec 5) had no mileage trip, most likely because they were confirmed before the mileage rule accepted status "confirmed". Added with `sync_delivery_mileage` (71.0 miles round trip). Every confirmed delivery with a distance now has a trip.
 - Orders in the owner's own building have 0 miles, so no trip, on purpose.
 - Open: store trips (Costco, Walmart, Restaurant Depot...) were never logged. Several orders on one day are counted as separate round trips (Dec 12, 20, 26): combine them in the Mileage tab if it was one drive. Miles are estimates, not odometer. Trip 00140 is dated Oct 19 (day it was marked completed), the order was for Oct 5.
+
+## 2026-12-28: weekly Telegram summary moved to 10am
+- Owner: 7am wakes him up. Cron job `weekly-summary` now runs Mondays at 15:00 and 16:00 UTC, and its command only sends when it is 10am in Chicago, so it stays 10am in summer and winter. Changed live in the database (not in a migration, the command embeds the secret).
+- The command also skips Dec 28, 2026, because that week's message had already gone out at 7am. First 10am message: Monday Jan 4, 2027.
+- Manual run: the stored command does nothing outside 10am. Remove its `where ...` part to send at another time.
