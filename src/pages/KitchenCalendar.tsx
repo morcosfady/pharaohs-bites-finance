@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, addMonths, endOfMonth, format, startOfMonth, startOfWeek, isBefore, startOfDay } from "date-fns";
-import { ChevronLeft, ChevronRight, KeyRound } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, KeyRound } from "lucide-react";
 import { supabase, unwrap } from "../lib/supabase";
 import { useOrders, useWrite } from "../hooks/queries";
 import { PageHeader, Skeleton, ErrorBox, useToast } from "../components/ui";
@@ -21,10 +21,59 @@ const LOOK: Record<DayState, string> = {
   closed: "bg-negative text-white shadow-sm hover:brightness-110",
 };
 const key = (d: Date) => format(d, "yyyy-MM-dd");
-const noon = (day: string) => new Date(`${day}T12:00:00`);
 
 function useClosedDays() {
   return useQuery({ queryKey: ["closed_days"], queryFn: async () => unwrap(await supabase.from("closed_days").select("day, reason, kind").order("day")) as ClosedDay[] });
+}
+
+/** Same rule as norm_passcode() in the database: capitals, spaces and symbols do not matter. */
+const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** The passcode customers type for blue days. Saved in day_passcode; the website and create-order check it live. */
+function PasscodeCard() {
+  const q = useQuery({ queryKey: ["day_passcode"], queryFn: async () => unwrap(await supabase.from("day_passcode").select("passcode, updated_at").eq("id", 1).single()) as { passcode: string; updated_at: string } });
+  const write = useWrite();
+  const toast = useToast();
+  const [next, setNext] = useState("");
+  const [copied, setCopied] = useState(false);
+  const now = q.data?.passcode ?? "", typed = next.trim();
+  const problem = !typed ? "" : !/^[ -~]+$/.test(typed) ? "Use English letters and numbers only." : plain(typed).length < 3 ? "Use at least 3 letters or numbers." : plain(typed) === plain(now) ? "This is already the passcode." : "";
+  const save = async () => {
+    if (!typed || problem || write.isPending) return;
+    try {
+      await write.mutateAsync(async () => {
+        const rows = unwrap(await supabase.from("day_passcode").update({ passcode: typed, updated_at: new Date().toISOString() }).eq("id", 1).select()) as unknown[];
+        if (!rows?.length) throw new Error("The passcode was not saved. Please sign in again.");
+      });
+      setNext(""); toast.push(`Passcode is now ${typed}. It works on the website right away.`);
+    } catch (e) { toast.push((e as Error).message, "err"); }
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(now); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { toast.push("Could not copy", "err"); }
+  };
+  return (
+    <section className="card h-fit p-4" aria-labelledby="pc-title">
+      <h2 id="pc-title" className="mb-3 flex items-center gap-2 font-display text-lg font-semibold text-teal-900"><KeyRound size={18} className="text-[#1d4ed8]" aria-hidden="true" /> Passcode for blue days</h2>
+      {q.isLoading ? <Skeleton rows={2} /> : q.error ? <ErrorBox error={q.error} /> : <>
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-gradient-to-br from-[#60a5fa] to-[#1d4ed8] p-4 text-white shadow-sm">
+          <div className="min-w-0">
+            <div className="text-[11px] font-medium uppercase tracking-wide text-white/80">Current passcode</div>
+            <div className="break-words text-2xl font-semibold" data-testid="passcode">{now}</div>
+          </div>
+          <button type="button" onClick={copy} aria-label="Copy passcode" className="shrink-0 rounded-lg bg-white/20 p-2.5 hover:bg-white/30">{copied ? <Check size={18} /> : <Copy size={18} />}</button>
+        </div>
+        <form className="mt-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+          <label htmlFor="new-pc" className="text-xs text-charcoal/60">New passcode</label>
+          <div className="mt-1 flex gap-2">
+            <input id="new-pc" value={next} onChange={(e) => setNext(e.target.value)} maxLength={40} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="e.g. HappyNewYear" className="min-w-0 flex-1 rounded-lg border border-ivory-200 bg-white px-3 py-2 text-base" />
+            <button type="submit" disabled={!typed || !!problem || write.isPending} className="shrink-0 rounded-lg bg-[#1d4ed8] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{write.isPending ? "Saving..." : "Save"}</button>
+          </div>
+          <p role="status" className="mt-1 min-h-4 text-xs text-negative">{problem}</p>
+        </form>
+        <p className="mt-1 text-xs text-charcoal/60">Works on the website as soon as you save. The old passcode stops working, also for customers who used it before. Capital letters, spaces and symbols do not matter.</p>
+      </>}
+    </section>
+  );
 }
 
 export function KitchenCalendarPage() {
@@ -86,8 +135,6 @@ export function KitchenCalendarPage() {
     setDays([d], to, `${format(d, "EEE, MMM d")} ${SAID[to]}`);
   };
 
-  const upcoming = (closedQ.data ?? []).filter((c) => c.day >= key(today));
-
   return (
     <div>
       <PageHeader title="Kitchen Calendar" crumbs={["Home", "Kitchen Calendar"]} />
@@ -148,19 +195,7 @@ export function KitchenCalendarPage() {
             <p className="mt-2 text-xs text-charcoal/50">Customers can only book from tomorrow, so changing today does not open or close it on the website; it is there for your own planning.</p>
           </section>
 
-          <section className="card h-fit p-4">
-            <h2 className="mb-2 font-display text-lg font-semibold text-teal-900">Blue and red days coming up</h2>
-            {upcoming.length === 0 ? <p className="text-sm text-charcoal/60">Every day is open.</p> : (
-              <ul className="divide-y divide-ivory-200">
-                {upcoming.map((c) => (
-                  <li key={c.day} className="flex items-center justify-between gap-2 py-2 text-sm">
-                    <span className="min-w-0"><i className={`mr-2 inline-block h-3 w-3 rounded align-[-1px] ${c.kind === "passcode" ? "bg-[#1d4ed8]" : "bg-negative"}`} /><b>{format(noon(c.day), "EEE, MMM d")}</b> <span className="text-xs text-charcoal/60">{c.kind === "passcode" ? "Passcode" : "Closed"}</span>{c.reason && <span className="block text-xs text-charcoal/50">{c.reason}</span>}</span>
-                    <button className="rounded-lg px-2 py-1 text-xs font-medium text-positive hover:bg-positive/10" onClick={() => setDays([noon(c.day)], "open", `${format(noon(c.day), "EEE, MMM d")} is open again`)}>Reopen</button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <PasscodeCard />
         </div>
       )}
     </div>

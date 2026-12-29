@@ -11,10 +11,11 @@ import { ORDERS } from "./fixtures";
 
 vi.mock("../hooks/queries", () => import("./mockQueries"));
 
+const pass = { now: "OldCode" };
 // auth is controlled per test
 const auth = { loading: false, session: null as null | { user: { id: string; email: string } }, isAdmin: null as boolean | null, adminName: "", signIn: vi.fn(async () => null as string | null), signOut: vi.fn(async () => {}) };
 vi.mock("../hooks/useAuth", () => ({ useAuth: () => auth, AuthProvider: ({ children }: { children: React.ReactNode }) => children }));
-vi.mock("../lib/supabase", () => ({ isConfigured: true, supabase: { from: () => ({ select: () => ({ order: async () => ({ data: [], error: null }), eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }), auth: {}, channel: () => ({ on: () => ({ subscribe: () => ({}) }) }), removeChannel: () => {} }, unwrap: (r: { data: unknown }) => r.data, BUSINESS_WHATSAPP: "17879684078" }));
+vi.mock("../lib/supabase", () => ({ isConfigured: true, supabase: { from: () => ({ select: () => ({ order: async () => ({ data: [], error: null }), eq: () => ({ maybeSingle: async () => ({ data: null }), single: async () => ({ data: { passcode: pass.now, updated_at: "" }, error: null }) }) }), update: (v: { passcode: string }) => ({ eq: () => ({ select: async () => { pass.now = v.passcode; return { data: [v], error: null }; } }) }) }), auth: {}, channel: () => ({ on: () => ({ subscribe: () => ({}) }) }), removeChannel: () => {} }, unwrap: (r: { data: unknown }) => r.data, BUSINESS_WHATSAPP: "17879684078" }));
 
 import App from "../App";
 
@@ -65,6 +66,21 @@ describe("kitchen calendar", () => {
     fireEvent.click(day()); expect(day()).toHaveAccessibleName(/, passcode needed$/);
     fireEvent.click(day()); expect(day()).toHaveAccessibleName(/, closed$/);
     fireEvent.click(day()); expect(day()).toHaveAccessibleName(/, open$/);
+  });
+});
+
+describe("blue day passcode", () => {
+  it("shows the passcode, refuses a bad or unchanged one, and saves a new one", async () => {
+    auth.session = { user: { id: "u", email: "o@x" } }; auth.isAdmin = true;
+    mount("/calendar");
+    expect(await screen.findByTestId("passcode")).toHaveTextContent("OldCode");
+    expect(screen.queryByText(/days coming up/i)).not.toBeInTheDocument();
+    const box = screen.getByLabelText("New passcode"), save = screen.getByRole("button", { name: "Save" });
+    expect(save).toBeDisabled();
+    for (const bad of ["a!", "old code", "سنة جديدة"]) { fireEvent.change(box, { target: { value: bad } }); expect(save).toBeDisabled(); }
+    fireEvent.change(box, { target: { value: " HappyNewYear2027 " } }); fireEvent.click(save);
+    expect(await screen.findByText(/Passcode is now HappyNewYear2027/)).toBeInTheDocument();
+    expect(pass.now).toBe("HappyNewYear2027");
   });
 });
 
