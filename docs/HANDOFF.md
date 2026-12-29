@@ -721,9 +721,10 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Owner: customers should not see their exact miles in that box. The box title now shows only the price (e.g. $12.00); the right zone is still highlighted. `highlightZone()` in the website's main.js, `main.js?v=172`, live.
 - Exact miles still show in: the Delivery line of the order total ("Delivery (10.2 mi)"), the WhatsApp order message and the customer's email receipt. Asked the owner, not changed.
 
-## 2026-12-29: editable passcode in the Kitchen Calendar (READY, NOT LIVE)
-- Owner asked: remove "Blue and red days coming up" from the Calendar tab, show the current passcode there, let him change it, and have it work on the website at once.
-- Built on branch `editable-passcode` in BOTH repos (this one and `pharaohs-bites`). 228 tests pass. Nothing is live: the database step needs the owner's approval in Supabase and the question timed out.
-- Design: table `day_passcode` (one row, admin only) + `check_day_passcode()`; create-order and the website ask the database, so the passcode is no longer in the website files. A changed passcode also locks out customers who used the old one.
-- Go-live order: (1) apply `0095_day_passcode.sql`, (2) deploy create-order pinned to the branch commit (6d2013b), (3) merge the website branch (main.js v173, config.js v120), (4) merge this branch. Then test a right, a wrong and a changed passcode.
-- Until then the Dec 25 note about `DAY_PASSCODE` / `DM_CODE` still applies.
+## 2026-12-29: editable passcode in the Kitchen Calendar (LIVE)
+- Owner asked: the "Blue and red days coming up" list is gone from the Calendar tab. In its place a card shows the current passcode (Copy button) with a New passcode box and Save. Days are still changed by tapping them.
+- Table `day_passcode` (one row, admin only) + `check_day_passcode(code)` (migration 0095). create-order v133 (pinned at 6d2013b) and the website (main.js v173, config.js v120) both ask the database, so a new passcode works at once and is no longer written in the website files. This replaces the Dec 25 `DAY_PASSCODE` / `DM_CODE` note.
+- Capitals, spaces and symbols do not matter; digits now count. English letters and numbers only, at least 3.
+- A customer's phone remembers the code it used (localStorage `nb:dayCode`) and checks it again on each visit, so a changed passcode locks out the old one.
+- Tested live: save from the dashboard (changed and put back), wrong / right / old code on the website, and create-order with no, wrong and right code. No test order was saved.
+- Open: the test day Mar 16, 2027 is still red; the owner can open it by tapping it in the calendar.
