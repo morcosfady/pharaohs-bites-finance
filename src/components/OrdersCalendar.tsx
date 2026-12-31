@@ -10,6 +10,7 @@ import { deliverySlot, plainNote, timeMissing } from "../lib/slot";
 import { mapsLink, waLink } from "../lib/whatsapp";
 import { Badge } from "./ui";
 import { TimeEditor } from "./TimeEditor";
+import { CustomerName } from "./CustomerProfile";
 
 /** Row colours for the dishes inside an order (the calendar itself does not use them). */
 const DISH = [
@@ -167,7 +168,7 @@ function OrderCard({ o, dish, onMoved }: { o: Order; dish: Map<string, Product>;
       <header className="flex items-start justify-between gap-3 px-4 py-3 text-white" style={{ background: grad(delivery ? DELIVERY : PICKUP) }}>
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-sm font-medium">{delivery ? <Bike size={17} /> : <ShoppingBag size={16} />}{delivery ? "Delivery" : "Pickup"}</p>
-          <h3 className="truncate text-2xl font-semibold leading-tight">{o.customer_name}</h3>
+          <h3 className="text-2xl font-semibold leading-tight"><CustomerName o={o} className="min-h-11 truncate" /></h3>
           <button type="button" onClick={() => setEditTime(true)} aria-label={`Change time for ${o.customer_name}`}
             className={`mt-1.5 flex min-h-11 items-center gap-2 rounded-xl px-3 text-base font-semibold ${noTime ? "bg-amber-300 text-charcoal" : "bg-white/20 text-white hover:bg-white/30"}`}>
             <Clock size={17} className="shrink-0" />{noTime ? "Set time" : slot!.window}<Pencil size={15} className="shrink-0 opacity-80" />

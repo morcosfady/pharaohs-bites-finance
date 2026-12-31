@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ToastProvider } from "../components/ui";
 import { DataTable } from "../components/DataTable";
 import { format } from "date-fns";
+import { customerStats, ordersOf } from "../lib/customerHistory";
 import { groupByDay } from "../components/OrdersCalendar";
 import { deliverySlot, plainNote, slotPatch, timeMissing } from "../lib/slot";
 import { ORDERS } from "./fixtures";
@@ -113,6 +114,27 @@ describe("orders calendar", () => {
     const s = { requested_at: at, delivery_instructions: "Pickup window: Time arranged on Instagram on Thu, Dec 24 | Heard about us: Instagram" };
     expect(deliverySlot(s)!.window).toBe("Time arranged on Instagram");
     expect(plainNote(s.delivery_instructions)).toBe("Heard about us: Instagram");
+  });
+});
+
+describe("customer profile", () => {
+  it("counts confirmed orders only, takes refunds off, and joins two records with one phone", () => {
+    const b = ORDERS[0], mk = (id: string, x: object) => ({ ...b, id, customer_id: "c1", customer_phone: "+1 (214) 555-0101", status: "confirmed" as const, amount_paid: 30, amount_refunded: 0, ...x });
+    const all = [mk("a", { created_at: "2026-10-03T15:00:00Z" }), mk("b", { created_at: "2026-12-20T15:00:00Z", customer_id: "c2", customer_phone: "2145550101", amount_paid: 50, amount_refunded: 10 }),
+      mk("c", { created_at: "2026-12-25T15:00:00Z", status: "cancelled" }), mk("d", { customer_id: "c3", customer_phone: "9995550000" })];
+    const mine = ordersOf(all, { customer_id: "c1", phone: "2145550101" });
+    expect(mine.map((o) => o.id)).toEqual(["c", "b", "a"]);
+    expect(customerStats(mine, new Date(2026, 11, 31))).toMatchObject({ count: 2, spent: 7000, average: 3500, first: "2026-10-03T15:00:00Z", last: "2026-12-20T15:00:00Z", daysSince: 11 });
+    expect(ordersOf(all, { customer_id: null, phone: "" })).toEqual([]);
+  });
+  it("tapping the name on an order card opens the profile", async () => {
+    auth.session = { user: { id: "u", email: "o@x" } }; auth.isAdmin = true;
+    mount("/orders");
+    const o = ORDERS.find((x) => x.id === "o3")!;
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${format(new Date(o.created_at), "EEEE, MMMM d")},`) }));
+    fireEvent.click(screen.getAllByRole("button", { name: `Profile of ${o.customer_name}` })[0]);
+    const dlg = await screen.findByRole("dialog", { name: o.customer_name });
+    expect(dlg).toHaveTextContent("Order history"); expect(dlg).toHaveTextContent("Total paid"); expect(dlg).toHaveTextContent("This order");
   });
 });
 

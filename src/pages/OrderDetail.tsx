@@ -9,6 +9,7 @@ import { fmtDateTime } from "../lib/dates";
 import { format } from "date-fns";
 import { deliverySlot, plainNote, slotPatch, timeMissing } from "../lib/slot";
 import { TimeEditor } from "../components/TimeEditor";
+import { CustomerName } from "../components/CustomerProfile";
 import { waLink, mapsLink, fillTemplate } from "../lib/whatsapp";
 import { supabase, unwrap } from "../lib/supabase";
 import type { Order, OrderItem, OrderStatus, PaymentMethod, DeliveryProvider, DeliveryStatus, DeliveryRecord } from "../lib/types";
@@ -177,7 +178,7 @@ export function OrderDetailPage() {
 
         <div className="space-y-4">
           <Section title="Customer" right={<EditButton small label="Edit customer & address" onClick={() => setEditCust(true)} />}>
-            <p className="font-medium">{o.customer_name} {cust.data && cust.data.status !== "active" && <Badge className={cls(CUSTOMER_STATUSES, cust.data.status)}>{label(CUSTOMER_STATUSES, cust.data.status)}</Badge>}</p>
+            <div className="font-medium"><CustomerName o={o} className="min-h-9 text-teal-800" /> {cust.data && cust.data.status !== "active" && <Badge className={cls(CUSTOMER_STATUSES, cust.data.status)}>{label(CUSTOMER_STATUSES, cust.data.status)}</Badge>}</div>
             <p className="text-sm">{o.customer_phone}</p>
             {o.customer_email && <p className="text-sm"><a className="text-teal-700 hover:underline" href={`mailto:${o.customer_email}`}>{o.customer_email}</a></p>}
             {o.delivery_method === "delivery" ? (
