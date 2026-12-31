@@ -736,3 +736,9 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Rules used (irs.gov, comptroller.texas.gov): self-employment 15.3% of 92.35% from $400 net; income tax = chosen rate 10 / 12 / 22% (default 12, saved per device); Texas return due the 20th after the period, due even at $0. A period leaves "to pay" when it is marked filed on the Sales Tax page.
 - January to April 15 the page opens on last year. Mileage deduction assumes the standard rate.
 - Open: confirm on the Comptroller's letter that filing is quarterly (Sales Tax settings; Q4 2026 is due Jan 20, 2027). `next_due_date` is empty, so the bell reminder does not work until it is set. Ask the accountant: tips Fady receives, how his 60% is paid, startup costs.
+
+## 2026-12-31: tap a customer name to see their profile (LIVE)
+- Owner asked. The name on the order card (Calendar), in the orders List and on the order page opens a popup: orders count, total paid, average, last order, most ordered dishes, full order history, WhatsApp / Call, link to the full customer page. The full page (`/customers/:id`) shows the same block.
+- Files: `src/components/CustomerProfile.tsx` (`CustomerName`, `CustomerHistory`), `src/lib/customerHistory.ts`. No database change. 235 tests pass.
+- Totals count confirmed orders only; total paid includes tax, delivery and tip, minus refunds. Orders are matched by customer record OR same phone (one customer has two records), so the popup can show more than the Customers list, which counts per record.
+- Checked live at phone size against SQL for one returning customer.
