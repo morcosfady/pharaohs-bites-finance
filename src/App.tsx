@@ -12,6 +12,7 @@ import { SalesTrendsPage } from "./pages/SalesTrends";
 import { SalaryPage } from "./pages/Salary";
 import { PerformancePage } from "./pages/Performance";
 import { CustomersPage, CustomerDetailPage } from "./pages/Customers";
+import { ProfilesPage, ProfilePage } from "./pages/Profiles";
 import { ExpensesPage } from "./pages/Expenses";
 import { PaymentsPage } from "./pages/Payments";
 import { DeliveriesPage } from "./pages/Deliveries";
@@ -51,6 +52,8 @@ export default function App() {
           <Route path="sales-trends" element={<SalesTrendsPage />} />
           <Route path="salary" element={<SalaryPage />} />
           <Route path="performance" element={<PerformancePage />} />
+          <Route path="profiles" element={<ProfilesPage />} />
+          <Route path="profiles/:id" element={<ProfilePage />} />
           <Route path="customers" element={<CustomersPage />} />
           <Route path="customers/:id" element={<CustomerDetailPage />} />
           <Route path="expenses" element={<ExpensesPage />} />

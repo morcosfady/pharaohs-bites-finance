@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ToastProvider } from "../components/ui";
 import { DataTable } from "../components/DataTable";
 import { format } from "date-fns";
-import { customerStats, ordersOf } from "../lib/customerHistory";
+import { clientsOf, customerStats, ordersOf } from "../lib/customerHistory";
 import { dayAr, groupByDay } from "../components/OrdersCalendar";
 import { deliverySlot, plainNote, slotPatch, timeMissing } from "../lib/slot";
 import { ORDERS } from "./fixtures";
@@ -136,6 +136,24 @@ describe("customer profile", () => {
     fireEvent.click(screen.getAllByRole("button", { name: `Profile of ${o.customer_name}` })[0]);
     const dlg = await screen.findByRole("dialog", { name: o.customer_name });
     expect(dlg).toHaveTextContent("Order history"); expect(dlg).toHaveTextContent("Total paid"); expect(dlg).toHaveTextContent("This order");
+  });
+});
+
+describe("profiles tab", () => {
+  it("joins records that share a phone or a customer id, and skips people with no confirmed order", () => {
+    const b = ORDERS[0], mk = (id: string, customer_id: string, customer_phone: string, amount_paid: number, status: "confirmed" | "cancelled" = "confirmed") => ({ ...b, id, customer_id, customer_phone, amount_paid, amount_refunded: 0, status });
+    const c = clientsOf([mk("1", "a", "2145550101", 10), mk("2", "b", "4695550102", 90), mk("3", "c", "+1 214 555 0101", 20), mk("4", "a", "9995550000", 5), mk("5", "z", "8885550000", 5, "cancelled")]);
+    expect(c.map((x) => [x.rank, x.stats.count, x.stats.spent])).toEqual([[1, 3, 3500], [2, 1, 9000]]);
+    expect([...c[0].ids].sort()).toEqual(["a", "c"]);
+  });
+  it("opens a client, then tapping a date shows that order", async () => {
+    auth.session = { user: { id: "u", email: "o@x" } }; auth.isAdmin = true;
+    mount("/profiles");
+    fireEvent.click(await screen.findByRole("link", { name: "Open profile of Yasmine F." }));
+    const row = (await screen.findAllByRole("button", { expanded: false })).find((x) => x.textContent?.includes("×") || x.textContent?.includes("$"))!;
+    fireEvent.click(row);
+    expect(row).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: /Open or edit order/ })).toBeInTheDocument();
   });
 });
 

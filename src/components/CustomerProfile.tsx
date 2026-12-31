@@ -1,22 +1,58 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { ArrowRight, MessageCircle, Phone } from "lucide-react";
-import type { Order } from "../lib/types";
+import { ArrowRight, ChevronDown, MessageCircle, Phone } from "lucide-react";
+import type { Order, Product } from "../lib/types";
 import { fmt, toCents } from "../lib/money";
 import { fmtDate } from "../lib/dates";
 import { customerStats, ordersOf } from "../lib/customerHistory";
 import { REVENUE_STATUSES } from "../lib/metrics";
 import { ORDER_STATUSES, cls, label } from "../lib/status";
+import { deliverySlot } from "../lib/slot";
 import { waLink } from "../lib/whatsapp";
-import { useOrders } from "../hooks/queries";
+import { useOrders, useProducts } from "../hooks/queries";
+import { OrderBody } from "./OrderBody";
 import { Badge, ErrorBox, Modal, Skeleton } from "./ui";
 
-const ago = (d: number | null) => d == null ? "" : d === 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`;
+export const ago = (d: number | null) => d == null ? "" : d === 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`;
+
+/** Small round photos of the dishes in an order. */
+export function DishPhotos({ items, dish, size = 40, max = 4 }: { items: { product_id: string | null }[]; dish: Map<string, Product>; size?: number; max?: number }) {
+  const urls = [...new Set(items.map((i) => (i.product_id && dish.get(i.product_id)?.image_url) || "").filter(Boolean))];
+  if (!urls.length) return null;
+  return <span className="flex shrink-0 items-center" aria-hidden="true">{urls.slice(0, max).map((u, n) => <img key={u} src={u} alt="" loading="lazy" className="rounded-full border-2 border-white object-cover" style={{ width: size, height: size, marginLeft: n ? -size / 4 : 0 }} />)}
+    {urls.length > max && <span className="ml-1 text-xs font-semibold">+{urls.length - max}</span>}</span>;
+}
+
+/** One past order: tap the date and the order opens in place, with the dish photos, like in the Orders tab. */
+function HistoryRow({ o, dish, current }: { o: Order; dish: Map<string, Product>; current: boolean }) {
+  const [open, setOpen] = useState(false), slot = deliverySlot(o), delivery = o.delivery_method === "delivery";
+  return (
+    <li className={`overflow-hidden rounded-2xl border bg-white ${open || current ? "border-blue-600" : "border-ivory-200"}`}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-ivory-50">
+        <DishPhotos items={o.order_items ?? []} dish={dish} max={2} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center justify-between gap-2"><b className="font-semibold text-blue-700">{fmtDate(o.created_at)}</b><b className={REVENUE_STATUSES.includes(o.status) ? "" : "text-charcoal/50 line-through"}>{fmt(toCents(o.total))}</b></span>
+          <span className="block text-charcoal/75">{(o.order_items ?? []).map((i) => `${i.quantity} × ${i.product_name}`).join(", ")}</span>
+          {current && <span className="text-xs font-medium text-blue-700">This order</span>}
+          {o.status !== "confirmed" && <Badge className={cls(ORDER_STATUSES, o.status)}>{label(ORDER_STATUSES, o.status)}</Badge>}
+        </span>
+        <ChevronDown size={18} className={`shrink-0 text-charcoal/60 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && <div className="space-y-3 border-t border-ivory-200 px-3 pb-3 pt-3">
+        <p className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium text-white" style={{ background: delivery ? "#1D4ED8" : "#C2410C" }}>
+          <span>{delivery ? "Delivery" : "Pickup"}{slot ? `: ${slot.date}, ${slot.window}` : ""}</span><span className="shrink-0 font-mono text-xs">{o.order_number}</span></p>
+        <OrderBody o={o} dish={dish} />
+        <Link to={`/orders/${o.id}`} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-teal-900 text-sm font-medium text-white">Open or edit order <ArrowRight size={16} /></Link>
+      </div>}
+    </li>
+  );
+}
 
 /** How many times, when and how much: used by the popup and by the full customer page. */
 export function CustomerHistory({ orders, currentId }: { orders: Order[]; currentId?: string }) {
-  const s = customerStats(orders);
+  const s = customerStats(orders), products = useProducts();
+  const dish = useMemo(() => new Map((products.data ?? []).map((p) => [p.id, p])), [products.data]);
   const tiles: [string, string, string, string][] = [
     ["Orders", String(s.count), s.count > 1 ? "Returning customer" : s.count ? "First order" : "None confirmed", "#1D4ED8"],
     ["Total paid", fmt(s.spent), "Tax, delivery, tip in", "#15803D"],
@@ -31,16 +67,9 @@ export function CustomerHistory({ orders, currentId }: { orders: Order[]; curren
         </div>))}</dl>
       {s.top.length > 0 && <div><h4 className="mb-1.5 text-sm font-semibold text-teal-900">Orders most</h4>
         <ul className="flex flex-wrap gap-2 text-sm">{s.top.map((t) => <li key={t.name} className="rounded-full bg-amber-100 px-3 py-1 text-amber-950">{t.name} <b>× {t.qty}</b></li>)}</ul></div>}
-      <div><h4 className="mb-1.5 text-sm font-semibold text-teal-900">Order history</h4>
+      <div><h4 className="mb-1.5 text-sm font-semibold text-teal-900">Order history <span className="font-normal text-charcoal/60">(tap a date to see the order)</span></h4>
         {orders.length === 0 ? <p className="text-sm text-charcoal/60">No orders yet.</p> : (
-          <ul className="space-y-2">{orders.map((o) => (
-            <li key={o.id}><Link to={`/orders/${o.id}`} className={`block rounded-xl border bg-white px-3 py-2 text-sm hover:bg-ivory-50 ${o.id === currentId ? "border-blue-600" : "border-ivory-200"}`}>
-              <span className="flex items-center justify-between gap-2"><b className="font-semibold">{fmtDate(o.created_at)}</b><b className={REVENUE_STATUSES.includes(o.status) ? "" : "text-charcoal/50 line-through"}>{fmt(toCents(o.total))}</b></span>
-              <span className="block text-charcoal/75">{(o.order_items ?? []).map((i) => `${i.quantity} × ${i.product_name}`).join(", ")}</span>
-              <span className="mt-1 flex flex-wrap items-center gap-2"><span className="font-mono text-xs text-charcoal/60">{o.order_number}</span>
-                {o.id === currentId && <span className="text-xs font-medium text-blue-700">This order</span>}
-                {o.status !== "confirmed" && <Badge className={cls(ORDER_STATUSES, o.status)}>{label(ORDER_STATUSES, o.status)}</Badge>}</span>
-            </Link></li>))}</ul>)}
+          <ul className="space-y-2">{orders.map((o) => <HistoryRow key={o.id} o={o} dish={dish} current={o.id === currentId} />)}</ul>)}
       </div>
     </div>
   );

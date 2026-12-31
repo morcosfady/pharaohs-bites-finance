@@ -745,3 +745,8 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 
 ## 2026-12-31: day header in English and Arabic
 - Owner: the green day header in the orders Calendar shows the date in both languages (e.g. "Monday, Jan 4" and "الاثنين، 4 يناير"). `dayAr()` in `OrdersCalendar.tsx`.
+
+## 2026-12-31: Profiles tab
+- Owner asked. New menu item **Profiles** (`/profiles`, after Orders): a numbered list of every client with a confirmed order, most orders first (a tie goes to who paid more). Also: sort by paid most / latest / A to Z, "Came back only", search by name or phone.
+- Tap a client: header with WhatsApp / Call, totals, most ordered dishes, order history. **Tap a date and the order opens in place** with dish photos, note, address and money, same as the Orders calendar. The name popup in Orders and the `/customers/:id` page got the same rows.
+- Orders that share a customer record or a phone count as one client (`clientsOf()` in `src/lib/customerHistory.ts`). Files: `src/pages/Profiles.tsx`, `src/components/OrderBody.tsx` (order contents, moved out of `OrdersCalendar.tsx`). No database change. The old Customers page stays (edit, status, merge).
