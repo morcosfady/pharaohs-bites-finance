@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { LayoutDashboard, ShoppingBag, TrendingUp, Wallet, CalendarDays, Activity, TicketPercent, ChefHat, CircleDollarSign, Users, Receipt, FileText, Trophy, CreditCard, Truck, Landmark, Lightbulb, Database, Settings } from "lucide-react";
+import { Calculator, LayoutDashboard, ShoppingBag, TrendingUp, Wallet, CalendarDays, Activity, TicketPercent, ChefHat, CircleDollarSign, Users, Receipt, FileText, Trophy, CreditCard, Truck, Landmark, Lightbulb, Database, Settings } from "lucide-react";
 import type { Tone } from "./icons";
 
 /* Every page: its menu label, icon and colour. The sidebar, the phone bar and each page header read this list. */
@@ -10,6 +10,7 @@ export const NAV: NavItem[] = [
   { to: "/orders", label: "Orders", icon: ShoppingBag, tone: "gold" },
   { to: "/sales-trends", label: "Sales", icon: TrendingUp, tone: "green" },
   { to: "/salary", label: "Salary", icon: Wallet, tone: "purple" },
+  { to: "/taxes", label: "Taxes", icon: Calculator, tone: "orange" },
   { to: "/calendar", label: "Kitchen Calendar", icon: CalendarDays, tone: "blue" },
   { to: "/pulse", label: "Website Pulse", icon: Activity, tone: "orange" },
   { to: "/promos", label: "Promos", icon: TicketPercent, tone: "pink" },

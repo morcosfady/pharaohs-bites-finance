@@ -17,6 +17,7 @@ import { PaymentsPage } from "./pages/Payments";
 import { DeliveriesPage } from "./pages/Deliveries";
 import { ReportsPage } from "./pages/Reports";
 import { TaxPage } from "./pages/Tax";
+import { TaxesPage } from "./pages/Taxes";
 import { InsightsPage } from "./pages/Insights";
 import { DataPage } from "./pages/Data";
 import { KitchenCalendarPage } from "./pages/KitchenCalendar";
@@ -58,6 +59,7 @@ export default function App() {
           <Route path="deliveries" element={<DeliveriesPage />} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="tax" element={<TaxPage />} />
+          <Route path="taxes" element={<TaxesPage />} />
           <Route path="insights" element={<InsightsPage />} />
           <Route path="data" element={<DataPage />} />
           <Route path="calendar" element={<KitchenCalendarPage />} />

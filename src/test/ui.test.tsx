@@ -84,6 +84,17 @@ describe("blue day passcode", () => {
   });
 });
 
+describe("taxes page", () => {
+  it("shows income, expenses, profit and what to keep aside", async () => {
+    auth.session = { user: { id: "u", email: "o@x" } }; auth.isAdmin = true;
+    mount("/taxes");
+    expect(await screen.findByRole("heading", { name: "Taxes" })).toBeInTheDocument();
+    for (const t of ["Income", "Expenses"]) expect(screen.getAllByText(t).length).toBeGreaterThan(0);
+    expect(screen.getByTestId("tax-total").textContent).toMatch(/^\$/);
+    expect(screen.getByRole("heading", { name: "Texas sales tax" })).toBeInTheDocument();
+  });
+});
+
 describe("orders calendar", () => {
   it("opens on the calendar, and tapping a day shows that day's orders", async () => {
     auth.session = { user: { id: "u", email: "o@x" } }; auth.isAdmin = true;

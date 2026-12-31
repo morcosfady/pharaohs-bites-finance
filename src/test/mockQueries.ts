@@ -27,6 +27,9 @@ export function useRefunds(range?: DateRange) { return ok(range ? F.REFUNDS.filt
 export function useExpenses(range?: DateRange) { return ok(range ? F.EXPENSES.filter((e) => inRange(e.expense_date + "T12:00:00", range)) : F.EXPENSES); }
 export function useExpenseCategories() { return ok([{ id: "x1", name: "Ingredients", cost_type: "direct_product", sort_order: 1 }, { id: "x2", name: "Marketing", cost_type: "operating", sort_order: 2 }, { id: "x3", name: "Bank / payment fees", cost_type: "operating", sort_order: 3 }]); }
 export function useDeliveries() { return ok(F.DELIVERIES); }
+export function useTaxRows() { return ok([]); }
+export function useMileageLogs() { return ok([]); }
+export function useExpenseSettings() { return ok({ id: true, business_start_date: "2026-10-01", startup_limit: 5000, asset_threshold: 500, match_window_days: 5, amount_tolerance: 0, stripe_fee_pct: 2.9, stripe_fee_fixed: 0.3 }); }
 export function useTaxAdjustments() { return ok([]); }
 export function useTaxSummaries() { return ok([]); }
 export function useWrite() { return useMutation({ mutationFn: async (fn: () => Promise<unknown>) => fn() }); }

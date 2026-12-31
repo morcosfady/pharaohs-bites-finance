@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Plus, Paperclip, Repeat } from "lucide-react";
 import { DateRangeBar, useDateRange } from "../components/DateRangeBar";
 import { DataTable, type Column } from "../components/DataTable";
@@ -43,7 +44,8 @@ export function ExpensesPage() {
     if (error || !data) { toast.push(error?.message ?? "Expense not found", "err"); return; }
     setEdit(data as Expense);
   };
-  const [tab, setTab] = useState<Tab>("all");
+  const [params] = useSearchParams();   /* /expenses?tab=tax opens the Tax Pack (link on the Taxes page) */
+  const [tab, setTab] = useState<Tab>(params.get("tab") === "tax" ? "tax" : "all");
   const [rview, setRview] = useState<"list" | "pictures">("list");
   const integrity = useExpenseIntegrity();
   const toReview = (integrity.data?.needs_review ?? 0) + (integrity.data?.possible_duplicates ?? 0) + (integrity.data?.money_in_unclassified ?? 0);
