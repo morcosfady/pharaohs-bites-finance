@@ -757,3 +757,10 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Function `newyear-email`: the live version is switched off (answers 410). The code in this repo is the sender. For another campaign: new campaign name, template, subject and key, then switch it off again.
 - Template and pictures: website repo `assets/email/2027/`. Do not delete, sent emails load the pictures from there.
 - Before any next campaign: leave out everyone who replied STOP.
+
+## 2026-12-31: every dish is taxed now (feteer meshaltet, goulash with nuts, round cake)
+- Owner decision. `products.tax_status` changed from `exempt` to `taxable` for `feteer-meshaltet`, `goulash-nuts`, `round-cake` (live data, no migration). This one field drives both sites. Replaces the exempt list in section 18.4. Nothing active is exempt any more; orzo soup and tomato sauce stay `review`, which is charged.
+- Why: Texas Rule 3.293 and publication 96-280 tax bakery items sold hot by a business that is not a "bakery" (a shop with more than half its sales from a display case or counter). Stuffed Feteer was already taxed. Not confirmed by the Comptroller yet (800-252-5555).
+- Past orders were not changed (39 orders, $140.19 collected).
+- One `tax_adjustments` row, 2026-12-31, **$77.07** = $10.89 (early orders 140, 146, 151) + $66.18 (feteer and goulash with nuts sold untaxed, with delivery share). Q4 2026 total owed is now **$217.26**, due Jan 20, 2027. The Taxes page does not add the early orders again when an adjustment exists. The Sales Tax card "Tax not collected" can show $15.02, because order 148 has no saved status; it is already inside the $77.07.
+- Texts changed: Tax.tsx, Products.tsx, website order.html tax note. Checked on the live website (pickup basket, not placed): feteer $2.06, goulash with nuts $2.06, round cake $0.83. Dashboard: build and 238 tests pass, deployed; pages not opened signed in.
