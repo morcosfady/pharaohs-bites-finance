@@ -728,3 +728,11 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - A customer's phone remembers the code it used (localStorage `nb:dayCode`) and checks it again on each visit, so a changed passcode locks out the old one.
 - Tested live: save from the dashboard (changed and put back), wrong / right / old code on the website, and create-order with no, wrong and right code. No test order was saved.
 - Open: the test day Mar 16, 2027 is still red; the owner can open it by tapping it in the calendar.
+
+## 2026-12-30: new Taxes tab (LIVE)
+- Owner asked for a short tax view. New menu item **Taxes** (`/taxes`, after Salary): amount to keep aside, income / expenses / profit, Texas sales tax, federal estimate, how taxable profit is counted, due dates, links to the Tax Pack and Sales Tax page. No database change.
+- Files: `src/pages/Taxes.tsx`, `src/lib/incomeTax.ts` (federal estimate), `src/lib/salesTax.ts` (period maths moved out of Tax.tsx and shared). `/expenses?tab=tax` now opens the Tax Pack. 233 tests pass.
+- Same numbers as Home / Salary / Sales Tax. Checked by SQL on Dec 30: income 2,602.50, expenses 4,437.55, loss 1,835.05, sales tax 137.63 + 10.89 estimated on early untaxed orders = 148.52, federal 0.
+- Rules used (irs.gov, comptroller.texas.gov): self-employment 15.3% of 92.35% from $400 net; income tax = chosen rate 10 / 12 / 22% (default 12, saved per device); Texas return due the 20th after the period, due even at $0. A period leaves "to pay" when it is marked filed on the Sales Tax page.
+- January to April 15 the page opens on last year. Mileage deduction assumes the standard rate.
+- Open: confirm on the Comptroller's letter that filing is quarterly (Sales Tax settings; Q4 2026 is due Jan 20, 2027). `next_due_date` is empty, so the bell reminder does not work until it is set. Ask the accountant: tips Fady receives, how his 60% is paid, startup costs.
