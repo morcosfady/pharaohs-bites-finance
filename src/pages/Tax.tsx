@@ -46,7 +46,7 @@ export function TaxPage() {
             {filedButtons && <td>{r.saved?.filed_at ? <Badge className="bg-emerald-100 text-emerald-900">Filed {r.saved.filed_at.slice(0, 10)}</Badge> : <button className="btn-ghost btn-sm" onClick={() => save(async () => unwrap(await supabase.from("tax_period_summaries").upsert({ period_start: toInputDate(r.start), period_end: toInputDate(r.end), total_sales: fromCents(r.sales), taxable_sales: fromCents(r.taxable), nontaxable_sales: fromCents(r.exempt), tax_collected: fromCents(r.collected), adjustments: fromCents(r.manual - r.refundedTax), estimated_due: fromCents(r.liability), filed_at: new Date().toISOString() }, { onConflict: "period_start,period_end" }).select("id")), "Period marked as filed")}>Mark filed</button>}</td>}
           </tr>
         ))}</tbody></table></div>
-      <p className="mt-2 text-xs text-charcoal/50">Taxable sales = the dishes tax was charged on (after any promo discount). Exempt sales = bakery items sold without utensils. Driver tips are not sales and are not on this page. Total liability = tax collected, minus tax refunded to customers, plus manual adjustments.</p>
+      <p className="mt-2 text-xs text-charcoal/50">Taxable sales = the dishes tax was charged on (after any promo discount). Exempt sales = bakery items sold with no tax until Dec 31, 2026. Driver tips are not sales and are not on this page. Total liability = tax collected, minus tax refunded to customers, plus manual adjustments.</p>
     </Section>
   );
 
@@ -54,7 +54,7 @@ export function TaxPage() {
     <div>
       <PageHeader title="Sales Tax" crumbs={["Home", "Sales Tax"]} />
       <div className="mb-4 rounded-lg border border-warning/40 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        Texas Sales and Use Tax Permit, first business date <b>{fmtDate(s.tax_start_date)}</b>. Dallas combined rate <b>{pctLabel(Number(s.default_tax_rate))}</b> (6.25% state + 1% city + 1% DART). The website charges this at checkout on prepared food, desserts and drinks; bakery items sold without utensils are exempt. Collected tax is held for the Comptroller and is never counted as income. Confirm the feteer exemption and the delivery-tax rule with the Texas Comptroller (800-252-5555).
+        Texas Sales and Use Tax Permit, first business date <b>{fmtDate(s.tax_start_date)}</b>. Dallas combined rate <b>{pctLabel(Number(s.default_tax_rate))}</b> (6.25% state + 1% city + 1% DART). The website charges this at checkout on every dish, dessert and drink. Feteer, goulash with nuts and the round cake are taxed since Dec 31, 2026, because they are sold hot. Collected tax is held for the Comptroller and is never counted as income. To confirm the feteer rule and the delivery-tax rule, call the Texas Comptroller (800-252-5555).
       </div>
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         <KpiCard label="Tax collected this month" value={thisMonth?.collected ?? 0} formula="Sum of the sales tax on confirmed, not cancelled orders placed this month (items + delivery)." />
@@ -72,7 +72,7 @@ export function TaxPage() {
             <div><div className="text-xs uppercase tracking-wider text-charcoal/50">Taxable sales</div><div className="font-display text-2xl font-semibold text-teal-900">{fmt(notCollected.taxable)}</div></div>
             <div><div className="text-xs uppercase tracking-wider text-charcoal/50">Tax owed (est.)</div><div className="font-display text-2xl font-semibold text-negative">{fmt(notCollected.tax)}</div></div>
           </div>
-          <p className="mt-2 text-xs text-charcoal/50">Set this amount aside too. Add it to the return for its period as a manual adjustment if your accountant agrees.</p>
+          <p className="mt-2 text-xs text-charcoal/50">{(adj.data ?? []).length > 0 ? "It is already inside the manual adjustment listed below, do not add it again." : "Add it to the return for its period as a manual adjustment."}</p>
         </Section>
         <Section title="Tax settings" right={<button className="btn-ghost btn-sm" onClick={() => setAdjOpen(true)}>Add manual adjustment</button>}>
           <TaxSettingsForm s={s} save={save} />
@@ -84,7 +84,7 @@ export function TaxPage() {
       {(adj.data ?? []).length > 0 && <ul className="mt-3 text-xs text-charcoal/70">{(adj.data ?? []).slice(0, 10).map((a) => <li key={a.id}>{a.adjusted_on}: {fmt(toCents(a.amount))}: {a.reason}</li>)}</ul>}
 
       <Section title="Product taxability" className="mt-4" right={<Link to="/products" className="text-xs text-teal-700 hover:underline">Products</Link>}>
-        <p className="mb-3 text-sm text-charcoal/60">Taxable = prepared meals, trays, soups, puddings, dips, honeys and drinks. Exempt = bakery items sold without utensils (feteer meshaltet, round cake, goulash with nuts). Combos are taxable when anything inside is. <b>Needs review</b> is charged as taxable until you decide. Orders already placed keep the status they were charged with.</p>
+        <p className="mb-3 text-sm text-charcoal/60">Everything we sell is taxable. A bakery item is exempt only when it is sold cold, with no plates or utensils. Combos are taxable when anything inside is. <b>Needs review</b> is charged as taxable until you decide. Orders already placed keep the status they were charged with.</p>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {(products.data ?? []).filter((p) => p.is_active).map((p) => (
             <div key={p.id} className={`flex items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2 text-sm ${p.tax_status === "review" ? "border-amber-300" : "border-ivory-200"}`}>
