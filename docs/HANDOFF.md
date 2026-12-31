@@ -742,3 +742,6 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Files: `src/components/CustomerProfile.tsx` (`CustomerName`, `CustomerHistory`), `src/lib/customerHistory.ts`. No database change. 235 tests pass.
 - Totals count confirmed orders only; total paid includes tax, delivery and tip, minus refunds. Orders are matched by customer record OR same phone (one customer has two records), so the popup can show more than the Customers list, which counts per record.
 - Checked live at phone size against SQL for one returning customer.
+
+## 2026-12-31: day header in English and Arabic
+- Owner: the green day header in the orders Calendar shows the date in both languages (e.g. "Monday, Jan 4" and "الاثنين، 4 يناير"). `dayAr()` in `OrdersCalendar.tsx`.

@@ -34,6 +34,8 @@ const NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DELIVERY = { from: "#1D4ED8", to: "#2563EB" }, PICKUP = { from: "#C2410C", to: "#D9480F" };
 const grad = (c: { from: string; to: string }) => `linear-gradient(140deg, ${c.from}, ${c.to})`;
 const key = (d: Date) => format(d, "yyyy-MM-dd");
+/** "الاثنين، 4 يناير": Egyptian month names, normal digits. */
+export const dayAr = (d: Date) => new Intl.DateTimeFormat("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }).format(d);
 
 /** The day an order is FOR (delivery or pickup day), not the day it was placed. */
 export function orderDay(o: Pick<Order, "requested_at" | "created_at">): string { return key(parseISO(o.requested_at ?? o.created_at)); }
@@ -135,7 +137,7 @@ function DayPanel({ day, orders, dish, onMoved }: { day: string; orders: Order[]
   return (
     <section aria-label="Orders of the day" className="space-y-3">
       <div className="rounded-2xl bg-teal-800 px-5 py-3 text-white">
-        <h2 className="font-display text-2xl font-semibold leading-tight">{format(d, "EEEE, MMM d")}</h2>
+        <h2 className="flex flex-wrap items-baseline justify-between gap-x-4 font-display text-2xl font-semibold leading-tight"><span>{format(d, "EEEE, MMM d")}</span><span dir="rtl" lang="ar">{dayAr(d)}</span></h2>
         <p className="text-sm">{sales.length ? <>{sales.length} order{sales.length === 1 ? "" : "s"} · <b>{fmt(sum(sales.map(received)))}</b> paid by customers</> : "No confirmed orders"}</p>
       </div>
       {!orders.length && <div className="card flex flex-col items-center gap-2 px-6 py-8 text-center text-charcoal/70"><CalendarDays size={30} /><p className="text-sm">Nothing on this day. Tap a coloured day to see its orders.</p></div>}

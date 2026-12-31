@@ -6,7 +6,7 @@ import { ToastProvider } from "../components/ui";
 import { DataTable } from "../components/DataTable";
 import { format } from "date-fns";
 import { customerStats, ordersOf } from "../lib/customerHistory";
-import { groupByDay } from "../components/OrdersCalendar";
+import { dayAr, groupByDay } from "../components/OrdersCalendar";
 import { deliverySlot, plainNote, slotPatch, timeMissing } from "../lib/slot";
 import { ORDERS } from "./fixtures";
 
@@ -118,6 +118,7 @@ describe("orders calendar", () => {
 });
 
 describe("customer profile", () => {
+  it("writes the day in Arabic too", () => { expect(dayAr(new Date(2027, 0, 4))).toMatch(/الاثنين.*4 يناير/); });
   it("counts confirmed orders only, takes refunds off, and joins two records with one phone", () => {
     const b = ORDERS[0], mk = (id: string, x: object) => ({ ...b, id, customer_id: "c1", customer_phone: "+1 (214) 555-0101", status: "confirmed" as const, amount_paid: 30, amount_refunded: 0, ...x });
     const all = [mk("a", { created_at: "2026-10-03T15:00:00Z" }), mk("b", { created_at: "2026-12-20T15:00:00Z", customer_id: "c2", customer_phone: "2145550101", amount_paid: 50, amount_refunded: 10 }),
