@@ -750,3 +750,10 @@ Deployed to the live Supabase project by hand (create-order v118, stripe-webhook
 - Owner asked. New menu item **Profiles** (`/profiles`, after Orders): a numbered list of every client with a confirmed order, most orders first (a tie goes to who paid more). Also: sort by paid most / latest / A to Z, "Came back only", search by name or phone.
 - Tap a client: header with WhatsApp / Call, totals, most ordered dishes, order history. **Tap a date and the order opens in place** with dish photos, note, address and money, same as the Orders calendar. The name popup in Orders and the `/customers/:id` page got the same rows.
 - Orders that share a customer record or a phone count as one client (`clientsOf()` in `src/lib/customerHistory.ts`). Files: `src/pages/Profiles.tsx`, `src/components/OrderBody.tsx` (order contents, moved out of `OrdersCalendar.tsx`). No database change. The old Customers page stays (edit, status, merge).
+
+## 2026-12-31: New Year 2027 email sent to all 2026 customers
+- Sent about 11:50 CT to 25 customers (every email with a confirmed order in 2026), one email each with their own first name. Relay accepted all 25, none failed. That is not proof of delivery: bounces and replies land in the business Gmail.
+- Log: table `email_campaign_sends` (campaign `newyear2027`, migration 0096). Status queued / sending / sent / failed; only queued rows are sent.
+- Function `newyear-email`: the live version is switched off (answers 410). The code in this repo is the sender. For another campaign: new campaign name, template, subject and key, then switch it off again.
+- Template and pictures: website repo `assets/email/2027/`. Do not delete, sent emails load the pictures from there.
+- Before any next campaign: leave out everyone who replied STOP.
